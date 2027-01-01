@@ -1,4 +1,4 @@
-import {bikeDistance,names,radios,roadside,clamp} from './core.js'
+import {classroomAt,roomNames,bikeDistance,names,radios,roadside,clamp} from './core.js'
 import {lines,radioLines} from './dialogue-text.js'
 const recordings=new Set(typeof DIALOGUE_FILES==='undefined'?[]:DIALOGUE_FILES)
 
@@ -44,6 +44,10 @@ export class Dialogue {
   this.near=false
   this.lookAnswered=this.history.slice(-8).includes('rasooli-11')&&Math.random()<.68
   this.nextGun=0
+  this.nextClass=interval(90,190)
+  this.lastClass=-1
+  this.classSkips=0
+  this.lastBahador=0
   this.caption('')
   this.duck(false)
  }
@@ -144,15 +148,32 @@ export class Dialogue {
    else if(d<=clamp(s.v*.95,8,34))this.queue(k,lines[k].map((_,i)=>i),2,300,{event:k,source:o})
   }
  }
+ classroom(s){
+  if(s.d<this.nextClass||this.current||this.pending.length||this.time<this.free||s.shot)return
+  const n=Math.ceil(s.d/8)
+  const index=n+(2-n%9+9)%9
+  if(index===this.lastClass||index*8-s.d>clamp(s.v*1.1,10,28))return
+  const room=classroomAt(s,index)
+  if(room===null||room>=15)return
+  this.lastClass=index
+  if(this.classSkips<2&&Math.random()>.57){this.classSkips++;return}
+  this.queue('classroom',[0,1,2],2.6,280,{event:'lesson',room})
+ }
  ambient(s){
   if(this.time<this.ordinary||this.current||this.pending.length||this.time<this.free)return
+  if(s.d>350&&this.time>=this.bahador&&this.time-this.lastBahador>18000){
+   if(this.approaching(s,1.2)||this.nearEncounter(s,2))return
+   const options=s.gap<12?[9,18,26,27,38,16,6,10,13,32,40]:[...school,...chase,13,17,36,40,43]
+   this.queue('rasooli',options,1,350,{event:'chase'})
+   return
+  }
   if(this.approaching(s,3.2)||this.nearEncounter(s,6))return
   if(this.time>=this.bahador&&Math.random()<.7){
    const crowd=s.items.some(o=>Math.abs(o.x)>4.5&&Math.abs(o.d-s.d)<42)
    let options=chase
    if(s.gap<12)options=[9,18,26,27,38,16]
    else if(s.v<7)options=[8,22,40,34]
-   else if(crowd)options=[34]
+   else if(crowd)options=[34,14,12,36,22]
    else if(Math.random()<.5)options=school
    this.queue('rasooli',options,1,250,{event:'chase'})
   }else this.rider('riding',s)
@@ -176,6 +197,7 @@ export class Dialogue {
    }
    this.encounter(s)
    this.passing(s)
+   this.classroom(s)
    this.ambient(s)
   }
   if(!this.current&&this.time>=this.free&&this.pending.length){
@@ -200,9 +222,11 @@ export class Dialogue {
   this.history.push(key)
   this.history=this.history.slice(-48)
   this.remember(this.history)
-  const label=station?'رادیو · بهادر':k==='friend'?'دوست مهرشاد':k==='rasooli'?'بهادر':names[speaker||k]
+  if(k==='rasooli')this.lastBahador=this.time
+  if(k==='classroom'){this.nextClass=s.d+interval(420,730);this.classSkips=0}
+  const label=k==='classroom'?roomNames[line.room]:station?'رادیو · بهادر':k==='friend'?'دوست مهرشاد':k==='rasooli'?'بهادر':names[speaker||k]
   const words=lines[k][i]
-  this.caption(this.config.sub?label+': «'+words+'»':'')
+  this.caption(this.config.sub?label+': '+words:'')
   line.until=this.time+clamp(850+words.length*67,1750,5200)
   // The same character can speak in two roles. Never play their roadside line as a rider reaction.
   const file=line.event==='riderShot'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key

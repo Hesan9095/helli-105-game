@@ -1,13 +1,15 @@
 import {T,pi,sin,cos,mesh,egg,box,add,rod,line,loft,group,fuse,glow,shadow,paint,skinGeom,cache,sign,tag,brass,dark,basic,plane,material,texture,metal} from './kit.js'
 import {wallDetail,img,walls,floors,posters,hash,section} from './design.js'
-import {inTunnel,roomNames,gateAt,gateName,names,radios,roadside,clamp} from './core.js'
+import {classroomAt,inTunnel,roomNames,gateAt,gateName,names,radios,roadside,clamp} from './core.js'
 import {human} from './models.js'
 const red=basic(0xff4734),ice=basic(0xd4faff),gold=basic(0xffd67a),ink=0x172123,silver=0x929fa5
-let ceiling,wallMats,floorMats,labels,prints
+let ceiling,wallMats,floorMats,labels,prints,tunnelFloor
+const roadPlane=new T.PlaneGeometry(1,1,14,8)
 export function textures(){
  ceiling=material(paint((b,w,h)=>wallDetail(b,3,w,h),768,512),.195)
  ceiling.color.set(0x7c7775)
  wallMats=walls.map(a=>material(texture(a),.145));floorMats=floors.map(a=>material(texture(a),.19,26))
+ tunnelFloor=material(floorMats[1].map,0,10)
  labels=roomNames.map((k,i)=>sign(k,i===4?'#9a000a':[9,14].includes(i)?'#9a480f':'#073e43','#fffbed',90))
  prints=posters.map(k=>basic(0xefe3ca,{map:texture(img['posters/'+k+'-el']),side:T.DoubleSide}))
 }
@@ -125,13 +127,13 @@ export function chunk(i){
   box(tunnel,0x969285,dir*5.9,.21,0,.53,.42,8.04)
   for(let j=0;j<4;j++)box(tunnel,0x15181b,dir*5.61,.24,j*2-3,.06,.32,.87)
   for(let j of [-1,1])box(tunnel,gold,dir*5.82,1.98+j*.27,2,.075,.19,.92).rotation.x=-j*.65
-  box(tunnel,ice,dir*2.62,6.66,0,.22,.14,5.65)
-  glow(tunnel,0x69ceff,dir*2.62,6.48,0,3.7,2.1,.48)
+  box(tunnel,0x343b42,dir*2.62,6.66,0,.22,.14,5.65)
+
  }
  box(tunnel,0x232934,0,6.99,0,7.85,.46,8.09)
  box(tunnel,0x161d28,0,6.72,3.8,7.1,.27,.35)
  fuse(tunnel)
- const floor=mesh(g,plane,floorMats[0],0,0,0,12.61,8.023,1)
+ const floor=mesh(g,roadPlane,floorMats[0],0,0,0,12.61,8.023,1)
  floor.rotation.x=-pi/2
  // Paved central strip and gardens use exactly the same sheared endpoints.
  const land=box(g,0x757844,0,-.14,0,126,.22,8.1)
@@ -240,19 +242,19 @@ export function chunk(i){
  tunnel.visible=inTunnel(s,n*8)
  const sec=section(s,n),gate=gateAt(s,n*8),gateID=gateName(gate?.kind)
  const eventSpace=s.encounters?.some(o=>Math.abs(o.d-n*8)<=12)
- const center=gate&&gate.d===n*8,idx=Math.abs(Math.floor(n/9)+s.route)%19
+ const center=gate&&gate.d===n*8,roomIndex=classroomAt(s,n)
  hall.visible=!!gate||!sec.ext&&(n+90)%9<4
  snow.visible=!distant&&cfg.weather===2;land.material=cache['land'+cfg.weather]??=new T.MeshLambertMaterial({color:[0x8c874e,0x466553,0xd1e4f2][cfg.weather]})
  for(let grass of lawns)grass.material.color.set([0x9c9e63,0x567974,0xedfaff][cfg.weather])
  room.visible=!!gate&&gateID!==4&&gate.d-8===n*8;bleeding.visible=gateID===4
  if(gate)banner.material=labels[gateID]
  floor.material=floorMats[sec.ext?1:0]
- campus.visible=!!center||!eventSpace&&!gate&&n%9===2&&!s.items.some(o=>gateName(o.kind)!=null&&Math.abs(o.d-8*n)<24)
+ campus.visible=!!center||roomIndex!==null
  if(campus.visible){
  hall.visible=false
  const side=center?Math.sign(gate.x):n%2?1:-1
  campus.position.x=side*9.25;campus.rotation.y=-side*.98
- labelRoom(center?gateID:idx+(idx>=4?1:0),sec.z)
+ labelRoom(center?gateID:roomIndex,sec.z)
  }
  garden.visible=!eventSpace&&!distant&&!gate&&!campus.visible&&n%5===1
  hedge.visible=!eventSpace&&!distant&&!campus.visible&&n%3===0&&!gate&&!s.items.some(o=>o.kind==='mehrshad'&&Math.abs(o.d-n*8)<10)
@@ -263,8 +265,8 @@ export function chunk(i){
  lamps.visible=!room.visible
  if(tunnel.visible){
   hall.visible=campus.visible=garden.visible=notice.visible=hedge.visible=fallen.visible=snow.visible=false
-  floor.material=floorMats[1]
-  return true
+  floor.material=tunnelFloor
+  return false
  }
  const on=lamps.visible&&(gate||sec.lit)&&!(cfg.flicker&&sin(t*2.7+n)>.91&&cos(t*46)>.1)
  tube.material=on?ice:metal;halo.visible=!!on

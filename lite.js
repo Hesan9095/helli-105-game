@@ -95,12 +95,14 @@ export class CPU{
  let R=1,G=1,B=1
  if(!base){
  V.fromBufferAttribute(normal,i).applyNormalMatrix(norm)
- let val=.33+(.63+V.y*.25)*lum+bias*Math.max(0,V.dot(sun))+(m.emissiveIntensity&&m.emissiveMap?m.emissiveIntensity:0)
+ let val=.33*(1-(scene.userData.darkness||0)*.985)+(.63+V.y*.25)*lum+bias*Math.max(0,V.dot(sun))+(m.emissiveIntensity&&m.emissiveMap?m.emissiveIntensity:0)
  R=val*(fr>190?1.19:.79);G=val;B=val*(fr>fg?.83:1.16)
  if(isRun&&w0<39){
  Q.set(x,y,z).applyMatrix4(obj.matrixWorld)
  const highBeam=spot.distance>50
- const t=spot.intensity*.002*Math.exp(-((Q.x-spot.position.x)**2+Q.y*Q.y+(Q.z+(highBeam?14:7))**2*(highBeam?.047:.18))*.14)
+ const range=highBeam?21:11
+ const center=spot.position.x+(spot.target.position.x-spot.position.x)*Math.min(1,Math.max(0,-Q.z/range))
+ const t=spot.intensity*.0016*Math.exp(-((Q.x-center)**2+Q.y*Q.y+(Q.z+range*.78)**2*(highBeam?.032:.085))*.14)
  R+=t;G+=t*.81;B+=t*.46
  for(const light of beacons){
  const l=light.intensity*.35/(3+Q.distanceToSquared(light.position))

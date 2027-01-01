@@ -107,7 +107,7 @@ export function earn(p,s){p.last=Math.floor(s.score);p.best=Math.max(p.best,p.la
 export function start(p,seed){
  upgrade(p);let rider=cast[p.equip[4]-19][0],hp=(rider==='abbas'?115:100)+(p.equip[1]===12?5:0)
  let s={rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1000,
- shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:5,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
+ beam:0,runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:5,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
  fill(s);return s
 }
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
@@ -132,6 +132,14 @@ export const roomNames=['کلاس ۱۰۱','کلاس ۱۰۲','کلاس ۱۰۳','�
 export const gateName=k=>({qandi:20,mashhadi:21,red105:4})[k]
 export const gateAt=(s,d)=>s.items.find(o=>gateName(o.kind)!=null&&Math.abs(o.d-d)<15.99)
 export const roadside=['abbas','abtin','rahim','moza','khadem','mehrshad','goli']
+export function classroomAt(s,n){
+ const d=n*8
+ if(n<0||n%9!==2||inTunnel(s,d)||gateAt(s,d))return null
+ if(s.encounters.some(o=>Math.abs(o.d-d)<=12))return null
+ if(s.items.some(o=>gateName(o.kind)!=null&&Math.abs(o.d-d)<24))return null
+ const idx=Math.abs(Math.floor(n/9)+s.route)%19
+ return idx+(idx>=4?1:0)
+}
 export const laneWidth=3.2
 export const lane=i=>(i-1)*laneWidth
 export const wideModels={bench:2.043,roadblock:2,barrier:2.04,desk:1.943}
@@ -198,8 +206,9 @@ function race(s,o,dt,emit){
    emit('block',o)
   }else{
    const damage=Math.ceil((12+.32*s.v)*(s.hat===18?.95:1)*(1-.07*s.lv[3])*(b[1]?.85:1)*(s.model>=8?.8:1)*(s.rider==='mashhadi'?.8:1))
-   s.hp=Math.max(0,s.hp-damage);s.v*=.85;s.cool=b[17]?1.5:.85
-   emit('crash',damage,o)
+   const lost=Math.min(s.hp,damage)
+   s.hp-=lost;s.v*=.85;s.cool=b[17]?1.5:.85
+   emit('crash',lost,o)
    if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else s.end='wreck'}
   }
  }
@@ -224,7 +233,9 @@ export function fill(s){
  s.side+=i===0?176:8*(22+Math.floor(rand(s)*4))
  if(i%4===1&&k!=='red105'){
   const start=left+52
-  s.tunnels.push({start,end:start+64+8*((s.route+i)%3)})
+  const end=start+240+40*((s.route+i)%3)
+  s.tunnels.push({start,end})
+  s.side=end+52
  }else placeEncounter(s,left,s.side,i)
  }
  while(s.next<s.d+240){
@@ -312,6 +323,7 @@ export function choose(s,k){
  if(i===26){s.warning=s.penalty=0;s.hp=Math.min(s.max,s.hp+15)}
  if(change.type==='upgrade'&&extended[i]){
   s.powers[i]=Math.min(extended[i]*3,s.powers[i]+extended[i])
+  s.timerMax[i]=s.powers[i]
   return [i]
  }
  if(i===0||i===14)s.powers[0]=Math.min(3,s.powers[0]+1)
@@ -321,6 +333,7 @@ export function choose(s,k){
  if(i===18||i===19)s.score+=i===18?120:60
  if(!oneShot.includes(i)&&i!==0&&i!==14)s.powers[i]=extended[i]||-1
  if(s.rider==='khadem'&&Object.hasOwn(extended,i))s.powers[i]*=1.3
+ if(extended[i])s.timerMax[i]=s.powers[i]
  return [i]
 }
 export function step(s,m,emit=()=>{}){
@@ -341,33 +354,46 @@ export function step(s,m,emit=()=>{}){
  let top=22+(s.legs===38?2:0)+(s.rider==="abtin"&&s.items.some(o=>o.kind==="abtin"&&Math.abs(o.d-s.d)<85)?5:0)+(fast?2:0)+Math.min(7,s.d/210)+(b[5]?4:0)
  if(s.warning)top*=.83
  let target=m&2?1.35:m&1?top:4.4
- s.v+=clamp(target-s.v,-dt*(m&2?23+L[2]*3+(s.feet===15?6:0):6),dt*(s.rider==='rahim'?1.25:1)*(s.rider==='qandi'?.94:1)*(10+(s.legs===37?3:0)+L[0]*1.6+(fast?3:0)+(b[5]?9:0)+(b[9]?7:0)))
+ const ramp=.52+.48*clamp((s.v-4)/18,0,1)
+ s.v+=clamp(target-s.v,-dt*(m&2?23+L[2]*3+(s.feet===15?6:0):6),dt*ramp*(s.rider==='rahim'?1.25:1)*(s.rider==='qandi'?.94:1)*(10+(s.legs===37?3:0)+L[0]*1.6+(fast?3:0)+(b[5]?9:0)+(b[9]?7:0)))
  let steer=((m&8?1:0)-(m&4?1:0))*(9+L[1]*.6+(strong?1:0))*(b[7]?1.2:1)*(s.rider==='goli'?1.18:1)
  if(s.penalty)steer*=.84
  if(s.rider==='mashhadi')steer*=.96
  if(s.saddle===11)steer*=1.04
  s.vx+=(steer-s.vx)*dt*(14+L[4]*1.2+(b[10]?9:0)+(s.legs===37?4:0))
  let old=s.d,move=s.v*dt;s.d+=move
- // Steering is in road coordinates. Release never resets to a lane.
- if(!steer&&!s.edge)s.vx=0
- const nx=s.x+s.vx*dt
+ // Bit 16 records free steering in the same input stream used by score replay.
+ const freeSteer=Boolean(m&16)
+ if(!freeSteer&&!steer&&!s.edge)s.vx=0
+ const bendDrift=freeSteer ? .76*(bend(s.d,s.route)-bend(old,s.route))*0.36 : 0
+ const nx=s.x+s.vx*dt-bendDrift
  s.x=clamp(nx,-bound,bound)
  if(Math.abs(nx)>bound){
  const sign=Math.sign(nx)
  if(s.edge!==sign){
- s.vx=-sign*5;s.edge=sign;s.x=sign*(bound-.055)
+ s.vx=freeSteer?0:-sign*5;s.edge=sign;s.x=sign*(freeSteer?bound:bound-.055)
  if(!b[8]&&!s.protection&&!s.cool){
  if(b[0]){b[0]--;emit('block')}else{
- const loss=s.feet===14?1:3;s.hp=Math.max(0,s.hp-loss);emit('wall',loss)
+ const loss=Math.min(s.hp,s.feet===14?1:3);s.hp=Math.max(0,s.hp-loss);emit('wall',loss)
  if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else{s.end='wreck';return}}
  }}
  }
- }else if(Math.abs(s.x)<bound-.38||steer*s.edge<=0)s.edge=0
+ }else if(Math.abs(s.x)<bound-.38||(!freeSteer&&steer*s.edge<=0))s.edge=0
  s.score+=move*(b[12]?2:1)*(s.hat===17?1.04:1)
  s.mask=m
  s.tunnel=inTunnel(s)
- const pursuit=s.shot>52?0:s.tunnel?Math.max(24,s.v+(s.gap>17?22:2.4)):(10.6+Math.min(17,s.d/106))*(s.rider==='mehrshad'?.93:1)
+ const nextTunnel=s.tunnels.find(t=>t.end>s.d)
+ const distance=nextTunnel?nextTunnel.start-s.d:Infinity
+ s.approach=clamp(1-distance/100,0,1)
+ let pursuit=(10.6+Math.min(17,s.d/106))*(s.rider==='mehrshad'?.93:1)
+ if(s.approach>0){
+  const closing=s.gap>17?Math.max(8,s.v*.48)*s.approach:0
+  const pressure=s.tunnel?.46:0
+  pursuit=Math.max(Math.min(pursuit,15),s.v+closing+pressure)
+ }
+ if(s.shot>52)pursuit=0
  s.gap=Math.min(s.gap>32?43:32,s.gap+(s.v-pursuit)*dt*(s.v>pursuit?.18:.86))
+ s.runnerGap+=clamp(s.gap-s.runnerGap,-dt*16,dt*19)
  if(s.gap<=0){s.end='caught';return}
  for(const bike of s.bikes){race(s,bike,dt,emit);if(s.end)return}
  for(let o of s.items){
@@ -379,6 +405,7 @@ export function step(s,m,emit=()=>{}){
  }else if(roadside.includes(k)||gateName(k)!=null){
  if(k==='qandi'||k==='mashhadi'){
   const duration=(b[22]?2:4)
+  s.timerMax[k]=duration
   if(k==='qandi')s.warning=duration
   else s.penalty=duration
  }
@@ -394,7 +421,8 @@ export function step(s,m,emit=()=>{}){
  if(b[8]||s.protection||b[0]){if(!b[8]&&!s.protection)b[0]--;emit('block',o);continue}
  const small=minor.has(k)
  let damage=Math.ceil((small?.32:1)*(s.hat===18?.95:1)*(9+s.v*1.63)*(1-.4*dx/(o.wide?2.03:1.53))*(k==='locker'?1.17:1)*(1-.07*L[3])*(b[1]?.85:1)*(strong?.8:1)*(s.rider==='mashhadi'?.8:1))
- s.hp=Math.max(0,s.hp-damage);s.v*=small?.83:.42;s.gap=Math.max(.2,s.gap-(small?1.5:5.5));s.cool=b[17]?1.5:.45;emit('crash',damage,o)
+ damage=Math.min(s.hp,damage)
+ s.hp-=damage;s.v*=small?.83:.42;s.gap=Math.max(.2,s.gap-(small?1.5:5.5));s.cool=b[17]?1.5:.45;emit('crash',damage,o)
  if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else{s.end='wreck';return}}
  }
  }

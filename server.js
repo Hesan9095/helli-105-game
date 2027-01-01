@@ -52,7 +52,7 @@ export default {async fetch(req,env){
  if(!row.token||data.token!==row.token||!Array.isArray(data.log)||data.log.length>60000)return bad('این دست قبلاً ثبت شده یا منقضی شده')
  let s=start(p,row.seed),m=0
  for(const [t,i] of data.log){
- if(!Number.isInteger(t)||t<s.t||t>360000||t>(Date.now()-row.started+2500)*.06||!Number.isInteger(i)||i<0||i>34||(i>15&&i<32))return bad()
+ if(!Number.isInteger(t)||t<s.t||t>360000||t>(Date.now()-row.started+2500)*.06||!Number.isInteger(i)||i<0||i>34)return bad()
  while(s.t<t){if(s.cards||s.end)return bad();step(s,m)}
  if(i>=32){if(!s.cards)return bad();choose(s,i-32)}else m=i
  }

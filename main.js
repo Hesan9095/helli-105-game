@@ -297,10 +297,10 @@ async function launch(shopMode,retry=false){
  }catch(e){console.error(e);menu();toast(String(e.message).slice(0,116))}
  finally{loading=false}
 }
-const specs=['شتاب (متر بر مجذور ثانیه)','فرمان (متر بر ثانیه)','قدرت ترمز','جذب ضربه (درصد)','سرعت پاسخ فرمان','قدرت نور']
+const specs=['حداکثر شتاب (متر بر مجذور ثانیه)','فرمان (متر بر ثانیه)','قدرت ترمز','جذب ضربه (درصد)','سرعت پاسخ فرمان','قدرت نور']
 function stat(i,n){
  let [m,,feet,,r,,,legs]=p.equip
- const values=[(10+(legs===37?3:0)+([7,9].includes(m)?3:0)+1.6*n)*(r===24?1.25:1),(9+(m>=8?1:0)+.6*n)*(r===26?1.18:1),23+(feet===15?6:0)+3*n,100*(1-(1-.07*n)*(m>=8?.8:1)*(r===28?.8:1)),14+(legs===37?4:0)+1.2*n,(cfg.weather===1?305:175)+38*n]
+ const values=[(10+(legs===37?3:0)+([7,9].includes(m)?3:0)+1.6*n)*(r===24?1.25:r===29?.94:1),(9+(m>=8?1:0)+.6*n)*(r===26?1.18:1),23+(feet===15?6:0)+3*n,100*(1-(1-.07*n)*(m>=8?.8:1)*(r===28?.8:1)),14+(legs===37?4:0)+1.2*n,(cfg.weather===1?305:175)+38*n]
  return +values[i].toFixed(1)
 }
 let orbit=null
@@ -354,16 +354,19 @@ const shortPerk={
 function effectList(detail=false){
  const rows=[]
  function row(title,info,badge,color,symbol,negative=false){
-  rows.push('<div class="buff'+(negative?' debuff':'')+'" style="--tone:'+color+'">'+icon(symbol)+'<div><b>'+title+'</b><small>'+info+'</small></div><strong>'+badge+'</strong></div>')
+  rows.push('<div class="buff'+(negative?' debuff':'')+'" style="--tone:'+color+'">'+icon(symbol)+'<div><b>«'+title+'»</b><small>'+info+'</small></div><strong>'+badge+'</strong></div>')
  }
- const seconds=t=>Math.ceil(t)+' ث'
- if(s.warning)row('قندی','۱۷٪ افت حداکثر سرعت',seconds(s.warning),'#ff927d','Wind',true)
- if(s.penalty)row('مشهدی','۱۶٪ افت سرعت فرمان',seconds(s.penalty),'#ffb172','MoveHorizontal',true)
- if(s.protection)row('سپر شلیک','محافظت در برابر ضربه',seconds(s.protection),'#ffe18a','Shield')
- if(s.cool>0&&s.powers[17])row('ضربه‌گیر فعال','محافظت بعد از ضربه',seconds(s.cool),'#abdaff','ShieldCheck')
+ function seconds(key,total){
+  const value=typeof key==='number'?s.powers[key]:s[key]
+  return '<span class="duration" data-clock="'+key+'" data-total="'+total+'" style="--left:'+value/total+'">'+Math.ceil(value)+'</span>'
+ }
+ if(s.warning)row('قندی','۱۷٪ افت حداکثر سرعت',seconds('warning',s.timerMax.qandi),'#ff927d','Wind',true)
+ if(s.penalty)row('مشهدی','۱۶٪ افت سرعت فرمان',seconds('penalty',s.timerMax.mashhadi),'#ffb172','MoveHorizontal',true)
+ if(s.protection)row('سپر شلیک','محافظت در برابر ضربه',seconds('protection',5),'#ffe18a','Shield')
+ if(s.cool>0&&s.powers[17])row('ضربه‌گیر فعال','محافظت بعد از ضربه',seconds('cool',1.5),'#abdaff','ShieldCheck')
  for(const i of active(s)){
   const [label,color]=tier(i),[name,description,symbol]=perks[i]
-  let badge=i===0?s.powers[i]+' ضربه':s.powers[i]>0?seconds(s.powers[i]):i===3?'+'+(s.max-s.baseHP):''
+  let badge=i===0?s.powers[i]+' ضربه':s.powers[i]>0?seconds(i,s.timerMax[i]):i===3?'+'+(s.max-s.baseHP):''
   const duration=badge?'':i===4?'تا اولین ضربهٔ مرگبار':i===21?'تا اولین سبقت سالم':'تا پایان دست یا جایگزینی'
   const info=detail?[label,description,duration].filter(Boolean).join(' · '):shortPerk[i]
   row(name,info,badge,color,symbol)
@@ -386,10 +389,18 @@ function perkLabel(i){
  return {instant:'اثر فوری',new:'قابلیت جدید',upgrade:'ارتقا'}[change.type]
 }
 function offer(){
- setMode('cards');stageTime=performance.now();mask=0;targetX=dragging=null;playField('bump',.36,1.37);dialogue.event('chest',s)
+ hud.hidden=true;setMode('cards');stageTime=performance.now();mask=0;targetX=dragging=null;playField('bump',.36,1.37);dialogue.event('chest',s)
  modal('صندوقچهٔ کیا','<div class="market"><img class="kia-photo" src="art/kia-photo.webp" alt="کیا"><div class="cards">'+s.cards.map((j,i)=>'<button class="choice" style="--tier:'+tier(j)[1]+'" id="card'+i+'">'+icon(perks[j][2])+'<em>'+tier(j)[0]+'</em><b>'+perks[j][0]+'</b><small>'+perks[j][1]+'</small><small>'+perkLabel(j)+'</small><kbd>'+(i+1)+'</kbd></button>').join('')+'</div></div>',null)
  overlay.className='marketplace dimensional';if(cfg.sub)panel.querySelector('.market').insertAdjacentHTML('beforeend','<div id="kiaLine"></div>')
- s.cards.forEach((v,i)=>id('card'+i).onclick=()=>{log.push([s.t,i+32]);let a=choose(s,i);showPop(a.map(j=>perks[j][0]+(perkChange(s,j).type==='instant'?' · '+perks[j][1]:'')).join(' + '));dialogue.event('reward',s);resume()})
+ s.cards.forEach((v,i)=>id('card'+i).onclick=()=>{
+  log.push([s.t,i+32])
+  const before=s.score
+  const selected=choose(s,i)
+  if(s.score>before)popup(null,'+'+Math.round(s.score-before),'gain',perks[v][0])
+  showPop(selected.map(j=>perks[j][0]+(perkChange(s,j).type==='instant'?' · '+perks[j][1]:'')).join(' + '))
+  dialogue.event('reward',s)
+  resume()
+ })
 }
 function losing(){
  setMode('ending');stageTime=performance.now();mask=0;hud.hidden=true
@@ -421,15 +432,20 @@ function marker(text,kind){
  id('markers').append(el)
  return el
 }
-function popup(item,text,kind){
+function popup(item,text,kind,reason=''){
  const bike=item?.kind==='goli'
  const x=bike?item.bikeX:item?.x??s.x
  const z=bike?bikeDistance(item,s):0
- const point=world.screenPoint(s,x,z,item?.kind==='man'?1.95:1.45)
+ const point=item?world.screenPoint(s,x,z,item.kind==='man'?1.95:1.45):[innerWidth*.5,innerHeight*.55]
  if(!point)return
  const el=marker(text,kind)
+ if(reason){
+  const label=document.createElement('small')
+  label.textContent=reason
+  el.append(label)
+ }
  const offset=point[0]<innerWidth/2?-42:42
- el.style.left=clamp(point[0]+offset,53,innerWidth-53)+'px'
+ el.style.left=clamp(point[0]+offset,82,innerWidth-82)+'px'
  el.style.top=clamp(point[1],105,innerHeight-40)+'px'
  floats.push({el,time:elapsed})
 }
@@ -458,13 +474,13 @@ function updateMarkers(){
 }
 function event(k,o,source){
  dialogue.event(k,s)
- if(k==='near'){popup(source,'+'+o,'gain');playField('click',.15,1.72)}
+ if(k==='near'){popup(source,'+'+o,'gain',source?.kind==='goli'?'از گلی سبقت گرفتی!':'لایی کشیدی!');playField('click',.15,1.72)}
  if(k==='hit'){
   playField('fall',.81,.92+Math.random()*.14)
-  popup(o,'+10','gain')
+  popup(o,'+10','gain','یکی رو ناکار کردی!')
  }
  if(k==='crash'||k==='wall'){
- playField('bump',.86,.8+Math.random()*.32);popup(source,'−'+o+' ♥','loss')
+ playField('bump',.86,.8+Math.random()*.32);popup(source||{x:s.x},'−'+o+' ♥','loss',k==='wall'?'به لبهٔ مسیر خوردی!':source?.kind==='goli'?'به گلی خوردی!':'به مانع خوردی!')
  id('damage').style.background='radial-gradient(ellipse,transparent 36%,#ee1717ac)'
  flash=elapsed+530
  }
@@ -524,6 +540,7 @@ function updateHUD(){
  $('#speed b').textContent=fmt(kmh)
  $('#speed i').style.transform='rotate('+(-135+270*clamp(kmh/160,0,1))+'deg)'
  miniMap()
+ tunnelHint()
  const label=s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
  if(mode==='play'&&locationLabel!==label){
   locationLabel=label
@@ -532,7 +549,14 @@ function updateHUD(){
  }
  const times=[s.warning,s.penalty,s.protection,s.cool].map(Math.ceil)
  let key=[...times,s.hp,s.max,Math.ceil(s.gap),s.gap<20,s.bullets,...s.powers.map(Math.ceil)].join()
- if(key===lastUI)return
+ if(key===lastUI){
+  for(const clock of id('active').querySelectorAll('[data-clock]')){
+   const k=clock.dataset.clock
+   const value=s.powers[k]??s[k]
+   clock.style.setProperty('--left',value/clock.dataset.total)
+  }
+  return
+ }
  lastUI=key
  id('hp').innerHTML=icon('HeartPulse')+' '+s.hp+' / '+s.max;id('meter').max=s.max;id('meter').value=s.hp
  id('bullets').innerHTML='<img src="art/gun.webp" width="42">'+s.bullets+' / 7'
@@ -544,7 +568,33 @@ function updateHUD(){
  id('pursuit').style.color=danger?'#ff756b':'white'
  id('active').innerHTML=effectList()
 }
+function updateBeam(){
+ const button=id('beam')
+ button.dataset.level=s.beam
+ button.setAttribute('aria-label','چراغ شتر، '+beams[s.beam])
+ button.innerHTML=icon('Flashlight')+'<small>'+beams[s.beam]+'</small>'
+}
+function cycleBeam(){
+ if(mode!=='play')return
+ s.beam=(s.beam+1)%3
+ updateBeam()
+ showPop('چراغ شتر · '+beams[s.beam])
+ playField('click',.28,1.15)
+}
+id('beam').onclick=cycleBeam
+function tunnelHint(){
+ const hint=id('tunnelHint')
+ const next=s.tunnels.find(t=>t.start>s.d)
+ const visible=next&&next.start-s.d<=clamp(s.v*4.5,48,130)
+ hint.hidden=!visible
+ if(!visible)return
+ const action=mobileControls?'دکمهٔ چراغ رو بزن':'کلید F رو بزن'
+ const text=s.beam===2?'تونل نزدیکه، نور بالا روشنه':'تونل تاریکه! '+action+(s.beam===1?' تا نور بالا روشن بشه':' تا چراغ روشن بشه')
+ if(hint.textContent!==text)hint.textContent=text
+}
 function touch(){
+ id('beam').hidden=!mobileControls
+ if(s)updateBeam()
  const enabled=mobileControls&&cfg.touch
  id('pad').hidden=!enabled;hud.classList.toggle('touch',enabled);hud.classList.toggle('sliding',enabled&&!!cfg.drag)
  if(!enabled){id('pad').replaceChildren();return}
@@ -570,9 +620,7 @@ addEventListener('keydown',e=>{
  audio()
  if(mode==='play'&&e.code==='KeyF'){
   e.preventDefault()
-  s.beam=((s.beam??1)+1)%3
-  showPop('چراغ شتر · '+beams[s.beam])
-  playField('click',.28,1.15)
+  cycleBeam()
   return
  }
  if(binding>=0){e.preventDefault();if(e.code==='KeyF'){toast('کلید F برای چراغ شتره');return}if(!['Enter','Escape','Tab','ArrowUp','ArrowRight','ArrowLeft','ArrowDown'].includes(e.code)){let j=cfg.keys.indexOf(e.code);if(j>=0)cfg.keys[j]=cfg.keys[binding];cfg.keys[binding]=e.code;prefs()}settings(2);return}
@@ -611,9 +659,14 @@ function frame(t){
  if(mode!=='play')return
  acc+=delta;elapsed+=delta
  while(acc>=1000/60&&!s.cards&&!s.end){
- if(dragging!==null&&targetX!=null){mask=(mask&3)|(Math.abs(s.x-targetX)<.092?0:s.x<targetX?8:4)}
- if(s.mask!==mask)log.push([s.t,mask])
- step(s,mask,event);acc-=1000/60
+ if(dragging!==null&&targetX!=null){
+  const delta=targetX-s.x
+  mask=(mask&3)|(Math.abs(delta)<.092?0:delta>0?8:4)
+  if(Math.abs(delta)<.092)targetX=null
+ }
+ const controls=mobileControls?mask|16:mask
+ if(s.mask!==controls)log.push([s.t,controls])
+ step(s,controls,event);acc-=1000/60
  }
  if(!s.end&&!s.cards){updateDJ();dialogue.update(s,audioDelta,mode)}
  if(s.d>stepAt){
@@ -638,7 +691,7 @@ let sessionReady=api('me').then(v=>{if(v.name&&!name)enter(v)}).catch(()=>toast(
 let x0=0,offsetX=0
 addEventListener('pointerdown',e=>{
  if(mode!=='play'||!mobileControls||!cfg.touch||!cfg.drag||dragging!==null||e.target.closest('button,#radio,input'))return
- dragging=e.pointerId;x0=e.clientX;offsetX=s.x;targetX=s.x
+ dragging=e.pointerId;x0=e.clientX;offsetX=s.x;targetX=null
 })
 addEventListener('pointermove',e=>{
  if(e.pointerId===dragging&&mode==='play')targetX=clamp(offsetX+10.7*(e.clientX-x0)/Math.min(innerWidth,640),-4.25,4.25)

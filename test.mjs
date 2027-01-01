@@ -37,6 +37,14 @@ for(let i=0;i<2;i++){
  await call('finish',{token,log},400)
  if(data.p.money>=90)assert((await call('buy',{i:5})).p.levels[5]===1)
 }
+{
+ const {token,seed,p}=await call('start')
+ const mobileRun=start(p,seed)
+ while(!mobileRun.end)step(mobileRun,16)
+ db.exec('UPDATE players SET started=0')
+ const saved=await call('finish',{token,log:[[0,16],[mobileRun.t,0]]})
+ assert.equal(saved.p.last,Math.floor(mobileRun.score))
+}
 let top=await call('top');console.log(top);assert(top.length===2&&top.some(r=>r.guest===1))
 assert.deepEqual((await call('members')).map(r=>r.nick),['محمد۱۱'])
 let z=new Set(),guns=0,rows=0
@@ -186,7 +194,26 @@ for(const dir of [-1,1]){
  assert(hits===1&&s.hp<100&&looks>0)
  assert(sprint>=420&&sprint<421&&bike.raceDistance>=145&&!s.bikes.length)
 }
+const mobile=start(fresh(),101)
+mobile.x=bound-.01
+step(mobile,24)
+assert.equal(mobile.x,bound)
+assert.equal(mobile.vx,0)
+const slowStart=start(fresh(),1)
+for(let i=0;i<60;i++)step(slowStart,1)
+assert(slowStart.v>9&&slowStart.v<13)
 const tunnel=start(fresh(),975)
+const passage=tunnel.tunnels[0]
+assert(passage.end-passage.start>=240&&passage.end-passage.start<=320)
+const approach=start(fresh(),975)
+approach.d=passage.start-100
+approach.v=22
+approach.items=[]
+approach.next=approach.side=2000
+while(approach.d<passage.start&&!approach.end)step(approach,1)
+assert(approach.runnerGap<20&&approach.gap>0)
+while(approach.d<passage.end&&!approach.end)step(approach,1)
+assert(!approach.end)
 tunnel.items=[];tunnel.next=tunnel.side=5000;tunnel.v=28;tunnel.d=290
 while(tunnel.d<339&&!tunnel.end)step(tunnel,1)
 assert(tunnel.tunnel&&tunnel.gap<20&&tunnel.gap>0)

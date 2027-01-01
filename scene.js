@@ -9,7 +9,7 @@ export function screenPoint(s,x,z,h){
  if(p.z>1||p.z< -1)return null
  return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
 }
-let tracer
+let fillLight,tracer,tunnelSky
 let verifyFrame=true,scene,camera,renderer,road,segments,pet,runner,light,ambient,sun,back,portal,width,height,backdrops,weather=-1,stall,showcase,studio,lid,gear,flakes
 const objects=new Map(),pool={},count=26
 const path=(s,z)=>pathAt(s,z)*.76,rise=(s,z)=>high(s.d+z,s.route)-high(s.d,s.route)
@@ -57,11 +57,12 @@ export async function init(canvas){
  }
  await prepare()
  scene=new T.Scene();camera=new T.PerspectiveCamera(60,1,.1,235)
- road=group(scene);tracer=box(road,basic(0xffe88c),0,0,0,.027,.027,1);tracer.visible=false;scene.add(new T.AmbientLight(0xfff8f0,1.02));scene.fog=new T.Fog(0xdec2ae,23,122)
+ road=group(scene);tracer=box(road,basic(0xffe88c),0,0,0,.027,.027,1);tracer.visible=false;fillLight=add(scene,new T.AmbientLight(0xfff8f0,1.02));scene.fog=new T.Fog(0xdec2ae,23,122)
  ambient=add(scene,new T.HemisphereLight());sun=add(scene,new T.DirectionalLight(),-7,12,-5)
  light=add(scene,new T.SpotLight(0xffd08a,285,42,.49,.7,1.55));scene.add(light.target)
  back=add(scene,new T.PointLight(0x8ad2f9,51,18,1.75))
  portal=add(scene,new T.PointLight(0xfa1a0a,0,17,1.76))
+ tunnelSky=paint(c=>{c.fillStyle='#03060b';c.fillRect(0,0,4,4)},4,4)
  textures();backdrops=[0,1,2].map(sky)
  segments=Array.from({length:count},(_,i)=>{let part=chunk(i);road.add(part.g);part.g.matrixAutoUpdate=false;return part})
  const flakeGeo=new T.BufferGeometry()
@@ -129,6 +130,7 @@ function view(cfg,mode){
  ambient.color.set(shop||cards?0xfff5e5:sky);ambient.groundColor.set(land);ambient.intensity=shop||cards?1.98:brightness
  sun.color.set(shop||cards?0xffe2bf:key);sun.intensity=shop||cards?1.85:light
  sun.position.z=shop||cards?7:-5
+ fillLight.intensity=1.02
  scene.fog.color.set(mist)
  scene.fog.near=wx===1?24:34;scene.fog.far=wx===1?108:cfg.quality===0?102:130
  }
@@ -139,7 +141,7 @@ function view(cfg,mode){
 }
 function present(){
  renderer.render(scene,camera)
- if(!renderer.isWebGLRenderer||!verifyFrame)return
+ if(!renderer.isWebGLRenderer||!verifyFrame||scene.userData.darkness>.6)return
  verifyFrame=false
  const gl=renderer.getContext()
  const rgb=new Uint8Array(4)
@@ -155,7 +157,8 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  const port=view(cfg,mode),t=time*.001
  if(mode==='shop'||mode==='cards'){
  const shop=mode==='shop',hero=shop&&showcase,at=hero?1.09:shop?1.54:1.02
- portal.intensity=0;light.intensity=0;back.position.set(1,3.61,1);back.intensity=13
+ scene.userData.darkness=0
+ portal.intensity=0;light.intensity=0;back.distance=18;back.position.set(1,3.61,1);back.intensity=13
  if(shop){
  studio.add(pet.root);pet.root.visible=!hero
  if(hero){hero.g.rotation.y=.15+yaw;hero.animate(t)}
@@ -175,6 +178,18 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  s={...s,d:Math.min(0,8*(walk-4.05))}
  }
  const X=s.x,d=s.d,die=s.death||0
+ const tunnel=s.tunnels.find(o=>d>=o.start&&d<o.end)
+ const darkness=tunnel?clamp(Math.min(d-tunnel.start,tunnel.end-d)/14,0,1):0
+ scene.userData.darkness=darkness
+ if(darkness){
+  if(tunnel.end-d>48)scene.background=tunnelSky
+  ambient.intensity*=1-.977*darkness
+  sun.intensity*=1-.99*darkness
+  fillLight.intensity*=1-.985*darkness
+  scene.fog.color.lerp(new T.Color(0x03060b),darkness)
+  scene.fog.near+=(9-scene.fog.near)*darkness
+  scene.fog.far+=(52-scene.fog.far)*darkness
+ }
  const path=z=>pathAt(s,z)*.76,heightAt=z=>rise(s,z)
  let nearest=100,red=100
  const intro=mode==='intro'
@@ -199,11 +214,14 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  pet.move(u,t,s.vx,s.end==='wreck'?die:0,intro?.05+.95*chase:1,intro?0:turn,shooting)
  tracer.visible=false
  if(intro)pet.person.h.rotation.y=-1.15*(1-pan)
- runner.g.visible=intro||s.gap<12||shooting||(s.tunnel&&s.gap<20)
-
- if(runner.g.visible){
- const z=intro?-7.8+chase*2.25-7*pan:-Math.min(s.tunnel&&!shooting?3.55:4.36,.86+s.gap*.32)
- runner.g.position.set(X+(shooting?-s.shotSide:X>0?-1:1)*(intro?1.72:1.12)+path(z),heightAt(z),-z)
+ const gap=s.end==='caught'?s.gap:s.runnerGap
+ const emergence=smooth((23-gap)/8)
+ runner.g.visible=intro||emergence>0
+ if(runner.g.visible||shooting){
+ const behind=.86+Math.min(gap,15)*.177+(1-emergence)*4.9
+ const z=intro?-7.8+chase*2.25-7*pan:-behind
+ const offset=intro?(X>0?-1.72:1.72):1.14-X*.38
+ runner.g.position.set(X+offset+path(z),heightAt(z),-z)
  runner.g.rotation.y=pi-.1+(s.end==='caught'?(X>0?1:-1)*die*2.35:0);runner.animate(s.tunnel?t*1.33:t,intro?chase:1,intro?1-chase:Number(!!s.talking))
  runner.g.rotation.x=0
  if(shooting){
@@ -214,7 +232,9 @@ export function draw(s,cfg,time,mode='play',yaw=0){
   person.torso.rotation.y=turn*1.24
   person.h.rotation.y=turn*1.21
   pistol.visible=aim>.1
-  const target=runner.g.localToWorld(new T.Vector3(0,1.19,0))
+  const target=runner.g.visible
+   ?runner.g.localToWorld(new T.Vector3(0,1.19,0))
+   :new T.Vector3(X-s.shotSide*1.3,1.19,Math.max(10,gap))
   const local=person.torso.worldToLocal(target.clone()).sub(arm.position).normalize()
   local.z+=recoil*.22
   const aimRotation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,-1,0),local.normalize())
@@ -340,12 +360,17 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  }
  back.position.set(path(nearest),5.38+heightAt(nearest),-nearest);back.intensity=nearest===100?0:68
  portal.position.set(path(red),3.93+heightAt(red),-red);portal.intensity=red===100?0:155
- const beam=s.beam??1,highBeam=beam===2,reach=highBeam?21:11
+ if(darkness){
+  back.position.set(X,4.25,2)
+  back.intensity=5*darkness
+  back.distance=6
+ }else back.distance=18
+ const beam=s.beam??0,highBeam=beam===2,reach=highBeam?21:11
  light.position.set(X,2.52,-1.41)
  light.target.position.set(X+path(reach),heightAt(reach),-reach)
  light.distance=highBeam?72:42
  light.angle=highBeam?.36:.49
- light.intensity=((weather===1?305:175)+38*s.lv[5]+(s.powers[15]?270:0))*(highBeam?2.8:beam)
+ light.intensity=((weather===1?305:175)+38*s.lv[5]+(s.powers[15]?270:0))*(highBeam?2.8:beam)*(1+1.35*darkness)
  for(const {bulb,halo} of pet.lights){
   halo.visible=beam!==0
   halo.scale.setScalar(highBeam?.51:.33)

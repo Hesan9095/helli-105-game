@@ -175,3 +175,31 @@ assert(playing.src.includes('rasooli-'))
 playing.onended()
 assert(q.bahador>q.time)
 console.log('PASS: seven pickups, single gunshot, delayed Bahador reaction')
+
+q.reset()
+s=start(fresh(),111)
+s.items=[]
+s.encounters=[]
+s.tunnels=[]
+q.nextClass=0
+q.nextLook=Infinity
+q.ordinary=Infinity
+for(let n=2;n<400&&q.used.size<3;n+=9){
+ q.ordinary=Infinity
+ s.d=n*8-6
+ advance(2000)
+ if(!playing)continue
+ assert.equal(q.current.k,'classroom')
+ assert(playing.src.includes('classroom-'))
+ assert(!caption.includes('«'))
+ playing.onended()
+}
+assert.equal(q.used.size,3)
+q.reset()
+s.d=1300
+s.v=23
+q.nextClass=Infinity
+q.nextLook=Infinity
+advance(19000)
+assert.equal(q.current.k,'rasooli')
+console.log('PASS: rotating classroom clips, plain captions and late chase dialogue')

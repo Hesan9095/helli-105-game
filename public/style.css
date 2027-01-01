@@ -1,4 +1,4 @@
-@font-face{font-family:V;src:url(fa.woff2)}@font-face{font-family:N;src:url(num.woff2)}
+@font-face{font-family:V;src:url(fa.woff2);font-display:swap}@font-face{font-family:N;src:url(num.woff2)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;color:#f4f6f7;background:#050b10;font:16px V,Tahoma,sans-serif;overflow:hidden;user-select:none;--fire:#ff3d38;--line:1px solid #d5ecff38}
 [hidden]{display:none!important}body,#home,#world,#hud,#overlay,#count,#home>div,#dust,#damage{position:fixed;inset:0;width:100%;height:100%}
 #home{isolation:isolate}#hall{background:url(art/hall.webp) 32% center/cover;z-index:-5;animation:breathe 22s ease-in-out infinite alternate}
@@ -586,4 +586,60 @@ body:has(#overlay.pausedPanel) #controls:has(#songs:focus-visible) #station{outl
  body:has(#overlay.pausedPanel) #radio button{padding:2px}
  body:has(#overlay.pausedPanel) #radio #localMusic{font-size:11px;white-space:normal}
  #pauseEffects .buff{font-size:13px;display:block;padding:4px}
+}
+
+/* Ride feedback */
+#hud #caption,#hud.touch #caption,#storyCaption,#kiaLine,#hud #pop,#markers span:not(.bikeLabel){
+ font-family:V,Tahoma,sans-serif;font-weight:600;line-height:1.6;letter-spacing:normal
+}
+#markers span:not(.bikeLabel){
+ display:flex;align-items:center;flex-direction:column;gap:1px;
+ font-size:clamp(23px,3.2vh,34px);line-height:1.2;
+ -webkit-text-stroke:0;text-shadow:0 1px 3px #02080e,0 0 6px #000,0 0 9px #000
+}
+#markers small{
+ direction:rtl;background:#070f19dc;color:inherit;border-radius:9px;
+ padding:3px 9px;font:500 clamp(13px,1.8vh,17px)/1.55 V
+}
+#hud #active .duration,#pauseEffects .duration{
+ position:relative;display:grid;place-items:center;direction:ltr;
+ width:2.45em;height:2.45em;border-radius:50%;background:#060b12a6;
+ font:600 14px/1 V;font-variant-numeric:tabular-nums;color:var(--tone)
+}
+.duration:before{
+ content:'';position:absolute;inset:0;border-radius:inherit;
+ background:conic-gradient(currentColor calc(var(--left)*1turn),#ffffff24 0);
+ mask:radial-gradient(closest-side,transparent 78%,black 82%);
+}
+#hud #active .buff>div{min-width:0}
+#hud #active .buff{padding-inline:6px;gap:6px}
+#hud #beam{
+ pointer-events:auto;right:2.5%;top:calc(3% + 138px);
+ display:grid;justify-items:center;gap:1px;min-width:59px;
+ padding:7px 9px;color:#d5e0e9;background:#08131ee6;border-radius:14px;
+ border:1px solid currentColor;touch-action:manipulation
+}
+#beam small{font-size:11px;color:inherit}
+#hud #beam[data-level="1"]{color:#ffd788}
+#hud #beam[data-level="2"]{color:#ccf4ff;box-shadow:0 0 16px #86e2ff66}
+#hud #tunnelHint{
+ top:20%;left:50%;transform:translateX(-50%);direction:rtl;text-align:center;
+ width:max-content;max-width:59vw;line-height:1.6;background:#101820eb;
+ color:#ffe4a3;border:1px solid #f4bc60a3;padding:6px 14px;border-radius:12px;
+ font-size:clamp(14px,2.2vh,21px);z-index:2
+}
+#hud:has(#tunnelHint:not([hidden])) #place{display:none}
+body[data-mode=cards] :is(#hud,#radio,#toast,#storyCaption,#count){display:none!important}
+@media(max-aspect-ratio:1/1){
+ #hud #beam{top:calc(3% + 116px);right:2%}
+ #hud #tunnelHint{top:15%;font-size:13px;max-width:55vw;padding:4px 7px}
+ #hud #active .buff{padding:3px;gap:2px}
+ #hud #active .duration{font-size:11px}
+ #hud #active .buff:has(.duration) small{font-size:11px}
+}
+@media(max-height:560px) and (min-aspect-ratio:1/1){
+ #hud #beam{top:26%;right:3%;min-width:46px;padding:4px}
+ #hud #beam svg{width:19px;height:19px}
+ #hud #tunnelHint{top:17%;max-width:48vw;font-size:13px}
+ #hud #active .duration{font-size:10px;margin:2px auto}
 }
