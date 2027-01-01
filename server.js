@@ -16,7 +16,13 @@ export async function season(db){
 }
 export default {async fetch(req,env){
  const u=new URL(req.url),a=u.pathname.slice(5)
- if(!u.pathname.startsWith('/api/'))return env.ASSETS.fetch(req)
+ if(!u.pathname.startsWith('/api/')){
+  const asset=await env.ASSETS.fetch(req)
+  if(!/^\/build-[a-f0-9]{12}\//.test(u.pathname)||asset.status!==200||/html/.test(asset.headers.get('content-type')))return asset
+  const result=new Response(asset.body,asset)
+  result.headers.set('Cache-Control','public, max-age=31536000, immutable')
+  return result
+ }
  if(req.method!=='POST'||(req.headers.get('Origin')&&!['https://'+u.host,u.origin].includes(req.headers.get('Origin')))||!req.headers.get('Content-Type')?.startsWith('application/json'))return bad()
  if(Number(req.headers.get('content-length'))>1100000)return bad()
  const q=(sql,...args)=>env.DB.prepare(sql).bind(...args)

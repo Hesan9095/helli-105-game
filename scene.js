@@ -145,7 +145,7 @@ function present(){
  }
  throw Error('Empty graphics frame')
 }
-export function draw(s,cfg,time,mode='play'){
+export function draw(s,cfg,time,mode='play',yaw=0){
  if(renderer.failed)throw Error('Graphics context reset')
  const port=view(cfg,mode),t=time*.001
  if(mode==='shop'||mode==='cards'){
@@ -153,8 +153,8 @@ export function draw(s,cfg,time,mode='play'){
  portal.intensity=0;light.intensity=0;back.position.set(1,3.61,1);back.intensity=13
  if(shop){
  studio.add(pet.root);pet.root.visible=!hero
- if(hero){hero.g.rotation.y=.15+.42*sin(t*.72);hero.animate(t)}
- else {pet.root.position.set(0,0,0);pet.root.rotation.set(0,pi+.72+.31*sin(.61*t),0);pet.move(t*2,t,0,0,.17)}
+ if(hero){hero.g.rotation.y=.15+yaw;hero.animate(t)}
+ else {pet.root.position.set(0,0,0);pet.root.rotation.set(0,pi+.72+yaw,0);pet.move(t*2,t,0,0,.17)}
  }else{lid.rotation.x=-1.27*clamp(t*2.4,0,1)}
  camera.position.set(0,at+.54,shop?hero?(port?6.74:4.1):(port?11.12:6.677):port?7.92:4.6)
  camera.lookAt(0,at,0)

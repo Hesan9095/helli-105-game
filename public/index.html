@@ -3,7 +3,7 @@
 <button id="board" aria-label="برترین‌های فرار"></button><header><span id="cash"></span><button id="user"></button><div class="tools"><button id="audio" aria-label="صدا"></button><button id="full" aria-label="تمام‌صفحه"></button></div></header>
 <main><div id="logo"><canvas width="820" height="500" id="number"></canvas><h1>فرار از حلی ۷</h1></div>
 <nav><button class="red" id="go">شروع بازی<kbd>ENTER</kbd></button><button id="riders">انتخاب کاراکتر</button><button id="garage">گاراژ شترها</button><button id="settings">تنظیمات</button></nav></main>
-<button id="weather"></button><button id="guide">راهنمای بازی</button><span id="version" dir="ltr">v1.12</span><footer id="stats"></footer></div>
+<button id="weather"></button><button id="guide">راهنمای بازی</button><span id="version" dir="ltr">v1.13</span><footer id="stats"></footer></div>
 <canvas id="world" hidden></canvas>
 <section id="hud" hidden><div id="readout"><label>امتیاز</label><div dir="ltr" class="scoreValue"><strong id="score"></strong><span>M</span></div></div>
 <div id="health"><b id="hp"></b><meter id="meter" min="0" max="100"></meter><div id="pursuit"></div></div><div id="active"></div><div id="place"></div><div id="effects"></div>
@@ -12,4 +12,5 @@
 <aside id="radio"><button id="showradio" aria-label="رادیو"></button><div id="controls"><div id="station"><small>رادیو ۱۰۵</small><span id="track"></span></div><select id="songs" aria-label="انتخاب آهنگ"></select><div class="transport"><button id="prev" aria-label="آهنگ قبلی"></button><button id="toggle" aria-label="پخش یا توقف"></button><button id="next" aria-label="آهنگ بعدی"></button><input id="musicFiles" type="file" accept="audio/*,.mp3,.ogg,.m4a,.flac,.wav" multiple hidden><input id="music" type="range" min="0" max="100" aria-label="صدای موسیقی"></div><button id="localMusic"><span>＋</span> افزودن آهنگ از دستگاه</button></div></aside>
 <div id="salon" hidden><canvas id="model"></canvas><div id="display"></div></div>
 <div id="finale" hidden></div><div id="toast" hidden></div>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('/cache-worker.js',{updateViaCache:'none'}).catch(()=>{})</script>
 <script type="module" src="main.js"></script></body></html>

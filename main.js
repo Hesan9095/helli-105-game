@@ -50,7 +50,11 @@ id('songs').onchange=e=>song(+e.target.value)
 function selectList(home=true,play=unlocked&&!radioOff){
  const keep=playlist[track]?.[2]
  playlist=[...streams[cfg.weather]]
- if(home)playlist.reverse()
+ if(home){
+  playlist.reverse()
+  if(cfg.weather===0)playlist[0]=['western','غروب غرب وحشی',null,true]
+  if(cfg.weather===1)playlist[0]=['cold','سکوت سرد',null,true]
+ }
  playlist.push(...personalTracks)
  listSongs()
  if(keep){
@@ -60,6 +64,7 @@ function selectList(home=true,play=unlocked&&!radioOff){
  song(0,play)
 }
 function setWeather(n){
+ if(n!==1){lampSource?.stop();lampSource=null}
  cfg.weather=n
  document.body.dataset.weather=n
  id('hall').style.backgroundImage='url("art/'+arts[n]+'.webp")'
@@ -85,7 +90,7 @@ function prefs(){
 }
 function radioUI(){id('songs').value=track;id('toggle').innerHTML=icon(playing?'Pause':'Play');id('track').textContent=(music.loop?'↻ ':'')+playlist[track][1];id('radio').classList.toggle('playing',playing)}
 function playSong(){music.play().then(()=>{playing=true;radioUI()}).catch(()=>{playing=false;radioUI()})}
-function song(j,play=true){track=(j+playlist.length)%playlist.length;music.loop=!!playlist[track][2];playing=false;music.src=playlist[track][2]||'audio/'+playlist[track][0]+'.mp3';if(play){radioOff=false;playSong()}radioUI()}
+function song(j,play=true){track=(j+playlist.length)%playlist.length;music.loop=!!(playlist[track][2]||playlist[track][3]);playing=false;music.src=playlist[track][2]||'audio/'+playlist[track][0]+'.mp3';if(play){radioOff=false;playSong()}radioUI()}
 music.onended=()=>song(music.loop?track:track+1)
 id('prev').innerHTML=icon('SkipBack');id('next').innerHTML=icon('SkipForward');id('showradio').innerHTML=icon('Radio')
 act({prev:()=>song(track-1),next:()=>song(track+1),toggle:()=>{if(!music.paused){music.pause();playing=false;radioOff=true;resetDJ();radioUI()}else{radioOff=false;playSong()}},showradio:()=>id('radio').classList.toggle('expanded')})
@@ -108,7 +113,7 @@ function audio(e){
  ac=new AudioContext();volume=ac.createGain();volume.connect(ac.destination);loadSounds();prefs()
 }
 const field={},samples=['lamp','wind','hoof0','hoof1','hoof2','click','bump','fall','revolver','tunnel-shot']
-let hoof=0,windAt=0,lampAt=0
+let lampSource=null,hoof=0,windAt=0,lampAt=0
 function loadSounds(){
  for(const k of samples)fetch('audio/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buffer=>field[k]=buffer).catch(()=>{})
 }
@@ -116,12 +121,12 @@ function playField(k,gain=1,speed=1,ambient=false){
  if(!ac||!field[k])return
  const a=ac.createBufferSource(),b=ac.createGain();a.buffer=field[k];a.playbackRate.value=speed
  b.gain.value=gain*(ambient?cfg.ambient:cfg.sfx)/100
- a.connect(b);b.connect(volume);a.start()
+ a.connect(b);b.connect(volume);a.start();return a
 }
 function ambience(t){
  if(!ac||document.hidden)return
  if(t>windAt){playField('wind',cfg.weather===2?.83:.32,1,true);windAt=t+17850}
- if(t>lampAt){playField('lamp',mode==='menu'?.72:.42,1,true);lampAt=t+4400+Math.random()*6300}
+ if(cfg.weather===1&&t>lampAt){lampSource=playField('lamp',.115,1,true);lampAt=t+4400+Math.random()*6300}
 }
 function sound(f,to,vol=.16,len=.15,type='sine'){
  if(!ac)return
@@ -142,7 +147,7 @@ function animate(t){
  if(cfg.motion)for(let [a,b,r] of parts){ctx.fillStyle='rgba(200,225,230,'+r*.48+')';ctx.beginPath();ctx.arc((a*innerWidth+t*.004*r)%innerWidth,(b*innerHeight+t*(cfg.weather===2?.086:.008)*r)%innerHeight,r*(cfg.weather===2?3.1:1.6),0,7);ctx.fill()}
  let f=cfg.flicker&&Math.sin(t*.0016)>.92&&Math.sin(t*.069)>.15
  id('hall').style.filter=f?'brightness(.69)':'none';$('.lamp').style.opacity=f?0:.45
- if(f&&t>spark){playField('click',.22,.8,true);spark=t+740}
+ if(cfg.weather===1&&f&&t>spark){playField('click',.035,.8,true);spark=t+740}
 }
 function refresh(){
  id('user').innerHTML=icon('UserRound')+'<span>'+(name?safe(name)+(signed?'':' · مهمان'):'ورود / ثبت‌نام')+'</span>'
@@ -262,7 +267,7 @@ function resume(first=false){
 let changing=false
 function drawRun(time,first=false){
  if(changing)return
- try{if(first)world.outfit(p);world.draw(s,cfg,time,mode)}
+ try{if(first)world.outfit(p);world.draw(s,cfg,time,mode,preview)}
  catch(error){
  console.warn(error)
  if(art.dataset.sw){menu();toast('نمایش بازی ممکن نشد');return}
@@ -281,7 +286,7 @@ async function launch(shopMode,retry=false){
  if(!world){
  const [engine]=await Promise.all([import('./scene.js'),prepare()]);await engine.init(art);art=id("world");world=engine
  }
- if(shopMode){hide();setMode('shop');id('home').hidden=true;id('salon').hidden=false;art.hidden=false;garage(shopMode==='rider'?3:0);return}
+ if(shopMode){preview=0;hide();setMode('shop');id('home').hidden=true;id('salon').hidden=false;art.hidden=false;garage(shopMode==='rider'?3:0);return}
  let v=await api('start');p=upgrade(v.p);selectList(false);token=v.token;s=start(p,v.seed)
  log=[];mask=0;elapsed=stepAt=0;dialogue.reset();hud.classList.remove("danger")
  hide();id('home').hidden=true;art.hidden=false
@@ -298,6 +303,20 @@ function stat(i,n){
  const values=[(10+(legs===37?3:0)+([7,9].includes(m)?3:0)+1.6*n)*(r===24?1.25:1),(9+(m>=8?1:0)+.6*n)*(r===26?1.18:1),23+(feet===15?6:0)+3*n,100*(1-(1-.07*n)*(m>=8?.8:1)*(r===28?.8:1)),14+(legs===37?4:0)+1.2*n,(cfg.weather===1?305:175)+38*n]
  return +values[i].toFixed(1)
 }
+let orbit=null
+overlay.addEventListener('pointerdown',e=>{
+ if(mode!=='shop'||e.target!==overlay||!e.isPrimary||e.button!==0)return
+ overlay.setPointerCapture(e.pointerId)
+ orbit={id:e.pointerId,x:e.clientX,start:preview}
+ overlay.classList.add('turning')
+})
+overlay.addEventListener('pointermove',e=>{
+ if(orbit?.id!==e.pointerId||mode!=='shop')return
+ preview=(orbit.start+(e.clientX-orbit.x)*2*Math.PI/Math.min(innerWidth*.72,460))%(2*Math.PI)
+})
+overlay.addEventListener('lostpointercapture',e=>{
+ if(orbit?.id===e.pointerId){orbit=null;overlay.classList.remove('turning')}
+})
 function garage(tab=0,sel=null,scroll=0){
  const lists=[[6,7,8,9],[0,1,2,3,4,5,13,14,15,36,37,38],[10,11,12,16,17,18],cast.map((_,j)=>19+j),availableLooks(p.equip[4]),[34,35]]
  let i=sel??[p.equip[0],0,p.equip[1],p.equip[4],p.equip[5],p.equip[6]][tab],c=price(p,i),worn=p.equip.includes(i)||c===Infinity,copy=structuredClone(p)
@@ -306,7 +325,7 @@ function garage(tab=0,sel=null,scroll=0){
  else copy.levels[i]=Math.min(5,p.levels[i]+1)
  id('model').hidden=true
  world.display(copy,tab===5?'chaser':tab===3||tab===4?'rider':'mount')
- id('display').innerHTML='<small>پیش‌نمایش</small><h2>'+shop[i][0]+'</h2>'+(i<6?'<span>'+specs[i]+'</span><b dir="ltr">'+stat(i,p.levels[i])+' → '+stat(i,copy.levels[i])+'</b>':'<span>'+shop[i][1]+'</span>')
+ id('display').innerHTML='<small>↔ برای چرخش ۳۶۰° بکشید</small><h2>'+shop[i][0]+'</h2>'+(i<6?'<span>'+specs[i]+'</span><b dir="ltr">'+stat(i,p.levels[i])+' → '+stat(i,copy.levels[i])+'</b>':'<span>'+shop[i][1]+'</span>')
  modal(tab<3?'گاراژ شترها':'انتخاب کاراکتر','<div class="line gold"><span>پول</span><b>'+fmt(p.money)+' '+icon('Coins')+'</b></div><div class="tabs">'+['شتر','تیونینگ','زین و کلاه','سوار','ظاهر','بهادر'].map((l,j)=>(j<3)!==(tab<3)?'':'<button data-g="'+j+'" class="'+(j===tab?'on':'')+'">'+l+'</button>').join('')+'</div><div id="list">'+lists[tab].map(v=>'<button class="shoprow '+(v===i?'on':'')+'" data-view="'+v+'">'+icon('Eye')+'<span>'+shop[v][0]+'<small>'+(v<6?'سطح '+p.levels[v]+' از ۵':shop[v][1])+'</small></span><b>'+(p.equip.includes(v)?'فعال':price(p,v)===Infinity?'کامل':price(p,v)?fmt(price(p,v))+' '+icon('Coins'):'موجود')+'</b></button>').join('')+'</div><button id="order" class="red" '+(worn||c>p.money?'disabled':'')+'>'+(worn?(i<6?'به آخرین سطح رسیدی':'فعال'):c>p.money?'پول کافی نیست':c?'خرید · '+fmt(c):'انتخاب')+'</button>',menu)
  if(tab===3&&worn){
   id('order').insertAdjacentHTML('afterend','<button id="riderLooks">ظاهرهای '+shop[i][0]+'</button>')
@@ -494,6 +513,9 @@ const idx=c=>Math.max(cfg.keys.indexOf(c),['ArrowUp','ArrowDown','ArrowLeft','Ar
 addEventListener('keydown',e=>{
  if(e.target.tagName==='SELECT'&&e.code!=='Escape')return
  if(e.target.tagName==='INPUT'&&e.target.type!=='range'&&e.code!=='Escape')return
+ if(mode==='shop'&&['ArrowLeft','ArrowRight'].includes(e.code)){
+  e.preventDefault();preview+=(e.code==='ArrowRight'?1:-1)*Math.PI/18;return
+ }
  if(e.repeat){if(['play','intro','cards'].includes(mode)&&idx(e.code)!==-1)e.preventDefault();return}
  if(mode==='intro'||mode==='introPause'){
  e.preventDefault()
@@ -595,9 +617,19 @@ function miniMap(){
  let dz=o.kind==='goli'?bikeDistance(o,s):o.d-s.d
  if(dz<0||dz>91||o.hide)continue
  const gun=o.kind==='gun',man=o.kind==='man',side=roadside.includes(o.kind)||gateName(o.kind)!=null
- a.fillStyle=gun?'#ffde44':man?'#ff9950':side?'#53e5cb':'#ff484a'
- if(gun||man||side){a.beginPath();a.arc(x(dz,o.bikeX??o.x),y(dz),gun?7:5,0,7);a.fill()}
- else {const width=o.wide?44:26;a.fillRect(x(dz,o.x)-width/2,y(dz)-4,width,9)}
+ const px=x(dz,o.bikeX??o.x),py=y(dz),bike=o.kind==='goli'
+ a.save();a.translate(px,py)
+ a.fillStyle=gun?'#ffe16b':man?'#ffab5b':side?'#5ce6cc':bike?'#ff83bf':'#ff6860'
+ a.strokeStyle='#151c23';a.lineWidth=1.5;a.lineJoin='round'
+ a.beginPath()
+ if(gun){a.moveTo(0,-7);a.lineTo(5.5,0);a.lineTo(0,7);a.lineTo(-5.5,0)}
+ else if(bike){a.moveTo(0,-7);a.lineTo(6,5);a.lineTo(0,3);a.lineTo(-6,5)}
+ else if(man){a.arc(0,-3,3,0,Math.PI*2);a.moveTo(-5,5);a.quadraticCurveTo(0,-5,5,5)}
+ else if(o.wide&&!side){a.roundRect(-12,-3,24,6,3)}
+ else a.arc(0,0,side?3.6:4.6,0,Math.PI*2)
+ a.closePath();a.stroke();a.fill()
+ if(gun||side){a.beginPath();a.arc(0,0,1.6,0,7);a.fillStyle='#283037';a.fill()}
+ a.restore()
  }
  let h=x(0,s.x)
  a.fillStyle='white';a.beginPath();a.moveTo(h,130);a.lineTo(h+10,151);a.lineTo(h,147);a.lineTo(h-10,151);a.fill()

@@ -555,3 +555,17 @@ body:has(#overlay.pausedPanel) #songs{display:block;width:100%;direction:rtl;pad
  body:has(#overlay.pausedPanel) #radio{padding:4px 10px}
  #radio #localMusic{margin:0;padding:2px}
 }
+
+#overlay.shop{cursor:grab;touch-action:none;user-select:none}
+#overlay.shop.turning{cursor:grabbing}
+#overlay.shop article{cursor:default;touch-action:pan-y}
+#home #board .boardrows,#ranking{padding-inline-end:12px;scrollbar-gutter:stable}
+#ranking{max-height:65dvh;overflow-y:auto;overscroll-behavior:contain}
+:is(.boardrows,#ranking){scrollbar-width:thin;scrollbar-color:#d4aa65 #080f18}
+@supports selector(::-webkit-scrollbar){
+ :is(.boardrows,#ranking){scrollbar-width:auto;scrollbar-color:auto}
+ :is(.boardrows,#ranking)::-webkit-scrollbar{width:7px}
+ :is(.boardrows,#ranking)::-webkit-scrollbar-track{border-radius:8px;background:#050d1699;box-shadow:inset 0 0 0 1px #eed29a26}
+ :is(.boardrows,#ranking)::-webkit-scrollbar-thumb{border-radius:8px;border:1px solid #473520;background:linear-gradient(#946438,#f9deb0 46%,#ffe9bd 52%,#af773c)}
+ :is(.boardrows,#ranking)::-webkit-scrollbar-thumb:hover{background:#ffe1a3}
+}

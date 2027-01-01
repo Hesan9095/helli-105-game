@@ -19,6 +19,7 @@ createServer(async(req,res)=>{
  let path=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname))
  if(!path.startsWith(root+sep))throw Error()
  let bytes=readFileSync(path)
+ if(url.pathname.startsWith('/build-'))res.setHeader('Cache-Control','public, max-age=31536000, immutable')
  res.setHeader('content-type',({'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript','.webp':'image/webp','.woff2':'font/woff2','.mp3':'audio/mpeg'})[extname(path)]||'application/octet-stream');res.end(bytes)
  }catch{res.writeHead(404);res.end()}
 }).listen(port,pi>0?'0.0.0.0':'127.0.0.1',()=>console.log('http://localhost:'+port))
