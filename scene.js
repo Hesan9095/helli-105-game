@@ -1,6 +1,6 @@
 import {WebGLRenderer} from 'three'
-import {fabric,T,pi,sin,cos,add,group,mesh,box,egg,glow,shadow,plane,paint,cache,basic,texture,brass,tag,fuse} from './kit.js'
-import {object,encounter,chunk,desertTile,textures,standby,tuning} from './campus.js'
+import {sign,rod,fabric,T,pi,sin,cos,add,group,mesh,box,egg,glow,shadow,plane,paint,cache,basic,texture,brass,tag,fuse} from './kit.js'
+import {sandMap,object,encounter,chunk,desertTile,textures,standby,tuning} from './campus.js'
 import {human,camel} from './models.js'
 import {tunnelShade,bikeDistance,pathAt,gateAt,gateName,wideModels,laneWidth,obstacles,high,cast,upgrade,clamp,roadside} from './core.js'
 import {prepare,hash,night,img} from './design.js'
@@ -56,6 +56,38 @@ function span(upper){
  fuse(detail);fuse(shade);fuse(g)
  g.matrixAutoUpdate=false
  return {g,shade,detail}
+}
+let flock,herd
+function wilderness(){
+ flock=Array.from({length:9},(_,i)=>{
+  const g=group(road),wings=[]
+  egg(g,0x342f29,0,0,0,.33,.073,.092)
+  for(const side of [-1,1]){
+   const w=group(g);wings.push(w)
+   egg(w,0x51402d,0,0,.3*side,.18,.045,.41)
+   egg(w,0x272325,-.09,.065,.74*side,.124,.029,.37).rotation.y=-side*.27
+  }
+  return {g,wings}
+ })
+ herd=Array.from({length:5},()=>{
+  const g=group(road),legs=[]
+  egg(g,0xbb7236,0,1,0,.62,.29,.26)
+  egg(g,0xf1d8aa,0,.89,0,.51,.2,.26)
+  rod(g,0xc3864e,[.36,1,0],[.69,1.42,0],.17,.105)
+  egg(g,0xe0a86d,.79,1.42,0,.22,.14,.12)
+  for(const j of [-1,1]){
+   rod(g,0x352b27,[.72,1.5,.065*j],[.54,1.96,.135*j],.036,.006)
+   egg(g,0x251a13,.85,1.46,.105*j,.029,.026,.019)
+   for(const side of [-1,1]){
+    const l=group(g,.38*side,.92,j*.136)
+    rod(l,0xad6635,[0,0,0],[-.08*side,-.43,0],.08,.044)
+    rod(l,0x442918,[-.08*side,-.43,0],[.05,-.91,0],.045,.025)
+    legs.push({l,j,side})
+   }
+  }
+  fuse(g);shadow(g,1.65,.7)
+  return {g,legs}
+ })
 }
 function forkRig(){
  const upper=span(true),lower=span(false)
@@ -137,13 +169,16 @@ export async function init(canvas){
  portal=add(scene,new T.PointLight(0xfa1a0a,0,17,1.76))
  textures();backdrops=[0,1,2,3].map(sky)
  segments=Array.from({length:count},(_,i)=>{let part=chunk(i);road.add(part.g);part.g.matrixAutoUpdate=false;return part})
- viaduct=forkRig()
- markers=['زیرگذر آسان','پل  +۸۰'].map((label,i)=>{
+ viaduct=forkRig();wilderness()
+ markers=['زیرگذر آسان','پل آسان','زیرگذر  +۱۶۰','پل  +۱۶۰'].map((label,i)=>{
   const g=group(road)
-  const bg=i?'#8f371b':'#07504c'
-  box(g,0x334147,0,4.15,0,5.22,1.43,.14)
-  tag(g,label,0,4.15,.09,5.04,1.26,bg,'#fff6cb',73)
-  box(g,0x929a99,0,4.94,0,6.36,.16,.23)
+  const bg=i>=2?'#8f371b':'#07504c'
+  box(g,0xaf8643,0,4.24,0,5.62,1.94,.14)
+  const texts=[['غروبِ بی‌دردسر','تا غروب لایی بکش!'],['بی‌صدا در برو','جرئت داری؟ بیا!'],['یواش، لیزه!','یخ رو بشکن!'],['سایه‌سار شتر','شن به پا کن!']]
+  g.userData.faces=texts.map(pair=>sign(pair[Number(i>=2)],bg,'#fff6cb',64))
+  g.userData.board=tag(g,label,0,4.59,.09,5.48,1.1,bg,'#fff6cb',60)
+  tag(g,(i%2?'پل':'زیرگذر')+(i>=2?'  ·  ۲۴ مانع  ·  ۱۶۰+':'  ·  ۳ مانع  ·  جانت رو بپا'),0,3.66,.09,5.48,.7,'#142624','#f7d397',42)
+  box(g,0x929a99,0,5.25,0,6.36,.16,.23)
   for(const side of [-1,1])box(g,0x575e62,side*3.13,2.44,0,.125,4.97,.13)
   return g
  })
@@ -290,23 +325,49 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  }
  const fork=s.forks.find(f=>d>=f.start-190&&d<=f.end+20)
  const sideNow=fork?.choice||0
- const covered=sideNow&&sideNow!==fork.risk?smooth((Math.min(d-fork.start,fork.end-d)-47)/20):0
+ const covered=sideNow&&sideNow!==fork.bridge?smooth((Math.min(d-fork.start,fork.end-d)-47)/20):0
  if(covered){
+  ambient.intensity*=1-.47*covered
+  fillLight.intensity*=1-.5*covered
+  scene.backgroundIntensity*=1-.55*covered
   sun.intensity*=1-.82*covered
   scene.fog.color.lerp(new T.Color(0x435a66),.5*covered)
  }
  const blend=z=>fork?smooth(Math.min(d+z-fork.start,fork.end-d-z)/64):0
- const elevation=(z,side)=>fork&&side===fork.risk?7.32*blend(z):0
+ const elevation=(z,side)=>fork&&side===fork.bridge?7.32*blend(z):0
  const offset=(z,side)=>side*3.85*blend(z)
  const baseX=offset(0,sideNow),baseY=elevation(0,sideNow)
  const path=(z,side=sideNow)=>pathAt(s,z)*.76+offset(z,side)-baseX
  const heightAt=(z,side=sideNow)=>rise(s,z)+elevation(z,side)-baseY
  let nearest=100,red=100
  const intro=mode==='intro'
+ const wildlife=weather===3&&cfg.motion!==false&&!intro&&!covered&&darkness<.02
+ const pass=(d+(s.route%91))%310
+ flock.forEach(({g,wings},i)=>{
+  g.visible=wildlife&&pass<151
+  if(!g.visible)return
+  const z=58-pass*.31+Math.abs(i-4)*2
+  g.position.set(path(z)+(pass-75)*.44-Math.abs(i-4)*1.6,heightAt(z)+8+.46*sin(t*2+i),-z+i-4)
+  wings.forEach((w,k)=>w.rotation.x=(k?1:-1)*.64*sin(t*7+i))
+ })
+ herd.forEach(({g,legs},i)=>{
+  const z=25+i*3.24-(pass-205)*.44,phase=t*11+i*2
+  g.visible=wildlife&&pass>146&&pass<295&&!fork&&z>0&&z<76
+  if(!g.visible)return
+  g.position.set(path(z)+10+2.1*sin(i)+(pass-166)*.11,heightAt(z)+.17*Math.abs(sin(phase)),-z)
+  g.rotation.y=.62
+  legs.forEach(({l,j,side})=>l.rotation.z=side*sin(phase+j*.48)*.69)
+ })
+ const asphalt=cache.spanAsphalt
+ if(weather===3)cache.sandySpan??=sandMap(img.asphalt)
+ asphalt.map=weather===3?cache.sandySpan:texture(img.asphalt)
+ asphalt.color.set(weather===3?0xf4c690:0xacaeaf)
  markers.forEach((g,i)=>{
   const z=(fork?.start||0)-d
-  g.visible=!!fork&&z>2&&z<scene.fog.far
-  if(g.visible)g.position.set(path(z)+(i?1:-1)*fork.risk*3.15,heightAt(z),-z)
+  const side=(i%2?1:-1)*fork?.bridge
+  g.visible=!!fork&&z>2&&z<scene.fog.far&&(side===fork.risk)===(i>=2)
+  if(g.visible)g.userData.board.material=g.userData.faces[weather]
+  if(g.visible)g.position.set(path(z)+side*3.15,heightAt(z),-z)
  })
  if(weather===2&&!intro&&(!s.track||d-s.track.at(-1).d>1.1)){
   s.track??=[]
@@ -330,7 +391,7 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  if(split){
   const dist=Math.min(n*8-fork.start,fork.end-n*8)
   for(const [i,span] of bridge.roads.entries()){
-   const side=i?fork.risk:-fork.risk
+   const side=i?fork.bridge:-fork.bridge
    const x1=path(z-4,side)+side*3.15,x2=path(z+4,side)+side*3.15
    const y1=heightAt(z-4,side),y2=heightAt(z+4,side)
    span.g.matrix.set(1,0,(x1-x2)/8,(x1+x2)/2,0,1,(y1-y2)/8,(y1+y2)/2,0,0,1,-z,0,0,0,1)
@@ -363,12 +424,12 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  if(gateAt(s,n*8)?.kind==='red105'&&Math.abs(z-7)<Math.abs(red-7))red=z
  }
  const chase=intro?smooth((t-3.25)/1.6):0,pan=intro?smooth((t-4.25)/3.85):1
- const u=d*.976+die*.819
+ const u=(intro?d*.976:s.stride)+die*.819
  pet.root.position.set(X,0,0);pet.root.rotation.set(.5*(heightAt(1)-heightAt(-1)),-s.vx*.025,0)
  const shooting=!intro&&!s.end&&s.shot>0
  const aim=shooting?smooth(Math.min((84-s.shot)/24,s.shot/29)):0
  const turn=shooting?s.shotSide*aim:s.look||0
- pet.move(u,t,s.vx,s.end==='wreck'?die:0,intro?.05+.95*chase:1,intro?0:turn,shooting)
+ pet.move(u,t,s.vx,s.end==='wreck'?die:0,intro?.05+.95*chase:1,intro?0:turn,shooting,intro?0:s.gallop)
  tracer.visible=false
  if(intro)pet.person.h.rotation.y=-1.15*(1-pan)
  const gap=s.end==='caught'?s.gap:s.runnerGap
@@ -554,7 +615,7 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  const shelter=sideNow?blend(0):0
  const center=sideNow*3.15*shelter
  const pulse=cfg.pursuitFX===false?0:.035*emergence*sin(30*t)
- const bob=cfg.shake?pulse+.023*sin(u)+Math.min(.054,s.cool*.149)*sin(t*88):0
+ const bob=cfg.shake?pulse+(.023+.05*s.gallop)*sin(u-.3)+Math.min(.054,s.cool*.149)*sin(t*88):0
  camera.position.set(X*.57+center*.43+(port?.95:1.33)*(1-die)*(1-.85*shelter)+die*(X>0?-2.74:2.74),4.75+bob-die*1.59+heightAt(-5)+.8*emergence*(1-die), (port?8.7:7.04)-die*2.455+3.62*emergence*(1-die))
  camera.lookAt(X*.75+center*.25-(port?.71:1.04)*(1-die)*(1-.85*shelter)+path(12)*.29,1.22+heightAt(10)+die*.38,-7.83+die*7.8)
  present()

@@ -837,3 +837,11 @@ body.mobile[data-mode=play] #radio.expanded #controls{position:absolute;top:43px
  .mobile #hud #active,.mobile #hud:has(#specials button) #active,.mobile #hud:has(#specials button+button) #active{top:calc(var(--edge) + 60px);left:calc(4% + var(--dial));max-width:19vw}
  .mobile #hud.touch:not(.sliding) #pad button:not(.pedal){bottom:0;left:82px}
 }
+
+.climates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:6px}
+.climates button{display:flex;flex-direction:column;align-items:flex-start;justify-content:end;gap:3px;min-height:clamp(106px,18vh,180px);padding:14px 18px;background:linear-gradient(0deg,#08191efa 0%,#0a151d9a 50%,#13191e11),var(--sky) center 38%/cover;border:1px solid #af8851;border-radius:16px 4px;text-align:right;white-space:normal;color:#ffe7ac}
+.climates b{font-size:clamp(19px,3vh,28px)}
+.climates small{font-size:14px;color:#fff7e4}
+.climates button:last-child{grid-column:1/-1;min-height:100px;background:linear-gradient(90deg,#5730138f,#062023ec),url(art/snow.webp) left 30%/50% auto no-repeat,url(art/desert.webp) right 30%/50% auto no-repeat}
+.climates button:is(:hover,:focus-visible){border-color:#ffe698;box-shadow:0 0 14px #e4ad584a}
+@media(max-width:550px){.climates{gap:7px}.climates button{padding:10px;min-height:135px}.climates small{font-size:12px}}

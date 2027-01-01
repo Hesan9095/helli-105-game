@@ -3,7 +3,7 @@ import {lines,radioLines} from './dialogue-text.js'
 const recordings=new Set(typeof DIALOGUE_FILES==='undefined'?[]:DIALOGUE_FILES)
 
 const reactions={
- start:[0,1], danger:[2,3,21,22], impact:[5,6,7], gun:[8], fire:[10,25], third:[11], warning:[15], answer:[23],
+ start:[0,1], danger:[2,3,21,22], impact:[5,6,7], gun:[8], fire:[10,25,26], third:[11], warning:[15], answer:[23],
  caught:[12,13], wreck:[14,16,17], reward:[18,19,20], riding:[2,3,4,9,21,22,24]
 }
 const encounters={greeting:[20],nap:[17],laughter:[19,36],code:[43],fitness:[14,13],bluetooth:[42,31],volley:[38,16]}
@@ -37,7 +37,7 @@ export class Dialogue {
   this.pending=[]
   this.used=new Set()
   this.visited=new Set()
-  this.time=this.free=this.ordinary=this.bahador=0
+  this.kiaAt=null;this.time=this.free=this.ordinary=this.bahador=0
   this.nextLook=interval(7600,10500)
   this.turn=null
   this.near=false
@@ -80,10 +80,14 @@ export class Dialogue {
   if(k==='shot'){
    this.queue('rasool',riderOptions('fire',s),7.5,10500,{event:'riderShot',speaker:s.rider,third:s.shots===3})
   }
-  if(k==='gun'&&s.bullets===6)this.rider('gun',s)
+  if(['race','hit','forkBonus','weather','block','sprint'].includes(k)&&!this.current&&this.time>=this.bahador){
+   const cues={race:[14,13,38],hit:[34,40,5],forkBonus:[13,18,2],weather:[4,15,35,46],block:[3,32,42],sprint:[8,10,29]}
+   this.queue('rasooli',cues[k],3,1350,{event:'incident'})
+  }
   if(k==='mashhadi'||k==='qandi')this.rider('warning',s)
   if(['wall','crash'].includes(k)&&s.hp>0)this.rider('impact',s)
-  if(k==='chest'){
+  if(k==='kiaSoon'||(k==='chest'&&this.kiaAt!==s.nextChest-1500)){
+   this.kiaAt=k==='kiaSoon'?s.nextChest:s.nextChest-1500
    this.pending=this.pending.filter(line=>line.priority>=7)
    this.queue('kia',[0,1,2,3],7,Infinity,{event:k})
   }
@@ -151,7 +155,7 @@ export class Dialogue {
   if(this.time<this.ordinary||this.current||this.pending.length||this.time<this.free)return
   if(s.d>350&&this.time>=this.bahador&&this.time-this.lastBahador>18000){
    if(this.approaching(s,1.2)||this.nearEncounter(s,2))return
-   const options=s.gap<12?[9,18,26,27,38,16,6,10,13,32,40]:[...school,...chase,13,17,36,40,43]
+   const options=s.gap<12?[9,18,26,27,38,16,6,10,13,32,40]:[...school,...chase,34,13,17,36,40,43]
    this.queue('rasooli',options,1,350,{event:'chase'})
    return
   }
@@ -199,7 +203,7 @@ export class Dialogue {
   s.radioId=this.current?.station?.id
  }
  play(line,s){
-  this.current=line
+  this.current=line;line.started=this.time
   line.rider=s.rider
   const {k,station,source,speaker}=line
   const i=line.i=this.pick(k,line.options)
@@ -218,7 +222,7 @@ export class Dialogue {
   this.caption(this.config.sub?label+': '+words:'')
   line.until=this.time+clamp(850+words.length*67,1750,5200)
   // The same character can speak in two roles. Never play their roadside line as a rider reaction.
-  const file=line.event==='riderShot'&&i===10&&speaker!=='goli'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
+  const file=line.event==='riderShot'&&i===26?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
   if(!recordings.has(file))return
   const clip=this.clip=new Audio('audio/dialogue/'+file+'.mp3')
   line.until=this.time+15000
@@ -254,12 +258,12 @@ export class Dialogue {
   this.free=this.time+320
   const ending=this.pending.some(q=>q.priority===10)
   if(line.third&&!ending)this.queue('rasool',[11],7,9500,{event:'third',speaker:line.rider})
-  if(line.k==='rasooli'&&!line.station&&!ending&&this.time>=this.nextAnswer){
+  if(line.k==='rasooli'&&!line.station&&!ending&&this.time-line.started>=2250&&this.time>=this.nextAnswer){
    this.queue('rasool',[23],4,1900,{event:'answer',speaker:line.rider})
    this.nextAnswer=this.time+26000
   }
   if(line.event==='riderShot'&&!this.pending.some(q=>q.priority>=6)){
-   this.queue('rasooli',[38,26,27,3,32],5.5,1900,{event:'shot',after:this.free})
+   this.queue('rasooli',[32,38,18,10,3,26,27],5.5,1900,{event:'shot',after:this.free})
   }
   // Brief player reactions share the playback lock but do not starve passing NPCs.
   if(!['impact','danger','gun','reward'].includes(line.event)){

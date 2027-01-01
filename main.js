@@ -1,6 +1,6 @@
 import {Dialogue} from './dialogue.js'
 import {prepare,img} from './design.js'
-import {equipment,activate,garagePages,accessoryGroups,tier,bikeDistance,cast,slot,availableLooks,selectRider,upgrade,roomNames,names,gateName,gateAt,roadside,clamp,pathAt,perks,shop,price,fresh,start,step,choose,perkChange,buy,active,zone,zones} from './core.js'
+import {tunnelShade,shelter,equipment,activate,garagePages,accessoryGroups,tier,bikeDistance,cast,slot,availableLooks,selectRider,upgrade,roomNames,names,gateName,gateAt,roadside,clamp,pathAt,perks,shop,price,fresh,start,step,choose,perkChange,buy,active,zone,zones} from './core.js'
 import {Radio,SkipBack,SkipForward,Eye,Play,Warehouse,Trophy,Settings,Volume2,VolumeX,UserRound,Maximize,Minimize,History,Coins,Pause,X,ChevronLeft,ChevronRight,ChevronUp,ChevronDown,Heart,Shield,ShieldPlus,HeartPulse,HeartPlus,Activity,Zap,Footprints,MoveHorizontal,Wind,ScanEye,Gift,Flashlight,Timer,ShieldCheck,Dices,Sparkles,Target,Medal} from 'lucide'
 const icons={Radio,SkipBack,SkipForward,Eye,Play,Warehouse,Trophy,Settings,Volume2,VolumeX,UserRound,Maximize,Minimize,History,Coins,Pause,X,ChevronLeft,ChevronRight,ChevronUp,ChevronDown,Heart,Shield,ShieldPlus,HeartPulse,HeartPlus,Activity,Zap,Footprints,MoveHorizontal,Wind,ScanEye,Gift,Flashlight,Timer,ShieldCheck,Dices,Sparkles,Target,Medal}
 const $=q=>document.querySelector(q),id=q=>$('#'+q),icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+icons[k].map(([tag,data])=>'<'+tag+' '+Object.entries(data).map(([a,b])=>a+'="'+b+'"').join(' ')+'/>').join('')+'</svg>'
@@ -65,13 +65,24 @@ function selectList(home=true,play=unlocked&&!radioOff){
  }
  song(0,play)
 }
-function setWeather(n){
+let selection=3
+function menuWeather(){
+ const n=(get('menuCycle',2)+1)%4
+ save('menuCycle',n);setWeather(n)
+}
+function chooseWeather(){
+ const desc=['تا زنگ آخر بتاز','مهتابی‌ها رو باور نکن','سرما سرعتتو می‌گیره · ۶٪ امتیاز بیشتر','تاج یادت نره · ۶٪ امتیاز بیشتر','هر ۶۵۰ متر یه حال‌وهوای تازه، از برف تا شن']
+ modal('هوا رو انتخاب کن','<div class="climates">'+[...seasons,'ترکیبی'].map((title,i)=>
+  '<button data-wx="'+i+'" style="--sky:url(art/'+arts[i%4]+'.webp)"><b>'+title+'</b><small>'+desc[i]+'</small></button>').join('')+'</div>',hide)
+ for(const b of panel.querySelectorAll('[data-wx]'))b.onclick=()=>{selection=+b.dataset.wx;launch(false)}
+}
+function setWeather(n,home=mode==='menu'||mode==='shop'){
  if(n!==1){lampSource?.stop();lampSource=null}
  cfg.weather=n
  document.body.dataset.weather=n
  id('hall').style.backgroundImage='url("art/'+arts[n]+'.webp")'
- id('weather').innerHTML='<i></i>'+seasons[n]
- selectList(mode==='menu'||mode==='shop');prefs()
+ windAt=0
+ selectList(home);prefs()
 }
 function level(){
  const vol=(cfg.muted||document.hidden)?0:cfg.master*cfg.music/10000
@@ -112,7 +123,47 @@ function audio(e){
  if(!unlocked){unlocked=true;if(!e?.target?.closest('#controls')&&!radioOff)playSong()}
  if(ac){ac.resume();return}
  if(!window.AudioContext)return
- ac=new AudioContext();volume=ac.createGain();volume.connect(ac.destination);loadSounds();prefs()
+ ac=new AudioContext();volume=ac.createGain();volume.connect(ac.destination);connectRadio();loadSounds();prefs()
+}
+let wet,roomLevel=0
+function connectRadio(){
+ if(!ac.createMediaElementSource)return
+ const src=ac.createMediaElementSource(music),echo=ac.createDelay(),filter=ac.createBiquadFilter(),feedback=ac.createGain()
+ src.connect(ac.destination)
+ wet=ac.createGain();wet.gain.value=0
+ filter.frequency.value=3200;echo.delayTime.value=.148;feedback.gain.value=.48
+ src.connect(filter).connect(echo).connect(feedback).connect(echo)
+ echo.connect(wet).connect(ac.destination)
+}
+function roomSound(amount){
+ if(!wet||Math.abs(roomLevel-amount)<.005&&amount!==0||roomLevel===amount)return
+ roomLevel=amount;wet.gain.setTargetAtTime(amount*.37,ac.currentTime,.14)
+}
+// Material resonances and a short filtered noise attack layered over the recorded impact.
+const impacts={
+ desk:[170,471,870],locker:[183,443,1600],rubble:[83,243,760],cart:[318,920,2710],books:[105,207,410],roadblock:[130,360,600],
+ drums:[93,252,1114],planter:[367,640,1903],server:[242,1481,3021],bench:[153,356,1033],trolley:[457,821,2378],barrier:[152,346,970],
+ crates:[201,547,852],tires:[68,148,300],bin:[221,526,1470],trash:[135,365,3140],files:[186,582,3225],papers:[340,2020,4100],
+ phone:[795,2141,3670],laptop:[360,1206,2760],modem:[438,823,1844],speaker:[78,151,1930],cola:[855,2284,3540],malt:[722,2026,3159],
+ doogh:[291,692,1256],goli:[113,722,2490],wall:[96,251,420]
+}
+function impact(kind){
+ if(!ac)return
+ const keys=impacts[kind]||impacts.wall,metal=['locker','cart','trolley','drums','server','bin','goli'].includes(kind)
+ const rustle=['trash','files','papers'].includes(kind),glass=['malt','cola','phone','planter'].includes(kind)
+ const scale=(.42+Math.min(1,s.v/16)*.58),detune=.95+Math.random()*.1
+ playField('bump',scale*(rustle?.12:glass?.26:.63),detune*(.7+Math.min(1,keys[0]/460)))
+ const bus=ac.createGain();bus.gain.value=cfg.sfx/100*scale;bus.connect(volume)
+ const noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*(rustle?.36:.13)),ac.sampleRate),samples=noise.getChannelData(0)
+ for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(.3*(1-i/samples.length)**2)*(rustle?.5+.5*Math.sin(i*.003):1)
+ const hit=ac.createBufferSource(),f=ac.createBiquadFilter();hit.buffer=noise;f.type='bandpass';f.frequency.value=keys[2];hit.connect(f).connect(bus);hit.start()
+ for(let i=0;i<(glass?9:metal?5:3);i++){
+  const a=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(i<3?0:.033*(i-2)+Math.random()*.03)
+  a.frequency.value=keys[i%3]*detune*(i<3?1:1+Math.random()*1.35)
+  g.gain.setValueAtTime((rustle?.008:.135)/(1+i*.54),t)
+  g.gain.exponentialRampToValueAtTime(.0001,t+(metal?.52:glass?.27:.126))
+  a.connect(g).connect(bus);a.start(t);a.stop(t+.55)
+ }
 }
 const field={},samples=['lamp','wind','hoof0','hoof1','hoof2','click','bump','fall','stride','breathing','revolver','tunnel-shot']
 let lampSource=null,hoof=0,windAt=0,lampAt=0
@@ -166,8 +217,8 @@ for(let [k,i] of Object.entries({go:'Play',riders:'UserRound',garage:'Warehouse'
 async function api(a,data={}){
  let r=await fetch('/api/'+a,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
  if(r.status===401&&a!=='login'){name='';p=fresh();refresh()}
- if(!r.headers.get('content-type')?.includes('json'))throw Error('سرور در دسترس نیست')
- let v=await r.json();if(v.error)throw Error(v.error);return v
+ if(!r.headers.get('content-type')?.includes('json'))throw Object.assign(Error('سرور در دسترس نیست'),{retryable:r.status>=500})
+ let v=await r.json();if(v.error)throw Object.assign(Error(v.error),{retryable:r.status>=500});return v
 }
 let onClose=null
 function hide(){overlay.hidden=true;overlay.className='';panel.innerHTML='';onClose=null;binding=-1}
@@ -211,6 +262,7 @@ function modal(title,content,close=hide){
 }
 function setMode(m){
  mode=m;document.body.dataset.mode=m
+ if(m==='menu'||m==='ending')roomSound(0)
  if(djLive){
   if(m==='menu'||m==='ending')resetDJ()
   else if(m==='play')djMusic.play().catch(resetDJ)
@@ -220,7 +272,7 @@ function setMode(m){
  id('radio').classList.remove('expanded')
 }
 function menu(){
- dialogue.reset();selectList();prefs();hide();setMode('menu');mask=0;id('count').hidden=true;dragging=null;targetX=null
+ dialogue.reset();hide();setMode('menu');menuWeather();mask=0;id('count').hidden=true;dragging=null;targetX=null
  hud.hidden=art.hidden=id('cinema').hidden=id('salon').hidden=id('finale').hidden=true
  id('home').hidden=false;refresh();ranks()
 }
@@ -247,15 +299,26 @@ async function account(){
  act({leave:async()=>{try{await api('logout');enter({});hide();signin()}catch(e){toast(e.message)}}})
 }
 function rankHTML(rows,max){return rows.slice(0,max).map((r,i)=>'<div class="rank"><strong>'+String(i+1).padStart(2,'0')+'</strong><span>'+safe(r.nick)+'</span>'+(r.guest?'<small>مهمان</small>':'')+'<b>'+fmt(r.best)+'</b></div>').join('')||'<small class="none">اولین رکورد رو ثبت کن</small>'}
+let rankRequest=0
 async function ranks(){
+ const request=++rankRequest
  const rows=await api('members').catch(()=>null)
+ if(request!==rankRequest)return
+ const board=id('board'),scroll=board.querySelector('.boardrows')?.scrollTop||0
+ if(!rows&&board.querySelector('.boardrows'))return
+ if(rows&&id('ranking'))id('ranking').innerHTML=rankHTML(rows,500)
  id('board').innerHTML='<div class="boardtitle">'+icon('Trophy')+' برترین‌های فرار</div>'+(rows?'<div class="boardrows">'+rankHTML(rows,500)+'</div>':'<small>ارتباط با جدول قطع شد</small>')
+ const list=board.querySelector('.boardrows')
+ if(list)list.scrollTop=scroll
 }
+function updateRanking(){if(mode==='menu'&&!document.hidden)ranks()}
+setInterval(updateRanking,30000)
+addEventListener('focus',updateRanking)
 async function leaders(){
  modal('جدول برترین‌ها','<div id="ranking">در حال دریافت…</div>')
  const ranking=id('ranking')
- const rows=await api('members').catch(()=>null)
- ranking.innerHTML=rows?rankHTML(rows,500):'دریافت جدول ممکن نشد.'
+ await ranks()
+ if(ranking&&ranking.textContent==='در حال دریافت…')ranking.textContent='دریافت جدول ممکن نشد.'
 }
 id('board').onclick=leaders
 
@@ -263,12 +326,12 @@ const keyNames=['گاز','ترمز','چپ','راست']
 const keyHelp=()=>cfg.keys.map((k,i)=>keyNames[i]+' «'+k.replace(/^Key/, '')+'»').join('  ·  ')+'  ·  چراغ شتر «F»'
 function settings(tab=0){
  const check=(k,l)=>'<div class="row"><label for="'+k+'">'+l+'</label><input id="'+k+'" type="checkbox" '+(cfg[k]?'checked':'')+'></div>'
- let html=[(mode==='menu'?'<div class="row">حال‌وهوای مدرسه<select id="weatherOpt">'+seasons.map((x,i)=>'<option value="'+i+'" '+(cfg.weather===i?'selected':'')+'>'+x+'</option>').join('')+'</select></div>':'')+'<div class="row">کیفیت تصویر<select id="quality">'+['سبک','متعادل','بالا'].map((l,i)=>'<option value="'+i+'" '+(cfg.quality===i?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+check('motion','حرکت پس‌زمینه')+check('flicker','چشمک مهتابی')+check('shake','لرزش دوربین')+check('pursuitFX','صدای قدم‌ها و نفس بهادر و لرزش تعقیب'),
+ let html=['<div class="row">کیفیت تصویر<select id="quality">'+['سبک','متعادل','بالا'].map((l,i)=>'<option value="'+i+'" '+(cfg.quality===i?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+check('motion','حرکت پس‌زمینه')+check('flicker','چشمک مهتابی')+check('shake','لرزش دوربین')+check('pursuitFX','صدای قدم‌ها و نفس بهادر و لرزش تعقیب'),
  check('muted','قطع همهٔ صداها')+['master','ambient','sfx','voice'].map((k,i)=>'<div class="row"><label for="'+k+'">'+['صدای کلی','صدای محیط','جلوه‌های صوتی','دیالوگ‌ها'][i]+'</label><input id="'+k+'" type="range" min="0" max="100" value="'+cfg[k]+'"></div>').join('')+check('sub','زیرنویس دیالوگ‌ها')+check('muted','بی‌صدا'),
  (mobileControls?check('touch','کنترل لمسی')+'<div class="row">فرمان<select id="drag"><option value="0">دکمه‌های چپ و راست</option><option value="1" '+(cfg.drag?'selected':'')+'>کشیدن آزاد روی صفحه</option></select></div>':'')+cfg.keys.map((k,i)=>'<div class="row">'+keyNames[i]+'<button id="key'+i+'">'+k.replace('Key','')+'</button></div>').join('')+'<div class="row">چراغ شتر · عادی، بالا، خاموش<kbd>F</kbd></div><button id="reset">کلیدهای پیش‌فرض</button>'][tab]
  modal('تنظیمات','<div class="tabs">'+['گرافیک','صدا','کنترل'].map((l,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+l+'</button>').join('')+'</div><div>'+html+'</div>',mode==='paused'?pause:hide)
  panel.querySelectorAll('[data-tab]').forEach(n=>n.onclick=()=>settings(+n.dataset.tab))
- panel.querySelectorAll('input,select').forEach(n=>n.oninput=()=>{if(n.id==='weatherOpt')return mode==='menu'&&setWeather(+n.value);cfg[n.id]=n.type==='checkbox'?n.checked:+n.value;prefs();touch()})
+ panel.querySelectorAll('input,select').forEach(n=>n.oninput=()=>{cfg[n.id]=n.type==='checkbox'?n.checked:+n.value;prefs();touch()})
  cfg.keys.forEach((k,i)=>{if(id('key'+i))id('key'+i).onclick=()=>{binding=i;id('key'+i).textContent='کلید بزن…'}})
  act({reset:()=>{cfg.keys=['KeyW','KeyS','KeyA','KeyD'];prefs();settings(2)}})
 }
@@ -288,7 +351,7 @@ function guide(){
  folio('راهنمای فرار',[
   ['Footprints','فرار از بهادر','گاز رو نگه دار و از بین مانع‌ها رد شو. رد شدن از نزدیک رهگذرها امتیاز لایی می‌ده. اگه بهادر بهت برسه یا جونت تموم بشه، بازی تمومه.'],
   ['MoveHorizontal','کنترل شتر',mobileControls?'پدال‌ها سمت راستن. توی تنظیمات، فرمان دکمه‌ای یا کشیدن روی صفحه رو انتخاب کن. با رها کردن فرمان، تو همون مسیر ادامه می‌دی.':keyHelp()+'  ·  توقف «Esc»'],
-  ['MoveHorizontal','دوراهی','برای راه آسون‌تر تابلوی سبز زیرگذر رو دنبال کن. روی پل دولاینه ۱۲ مانع و ۳ هفت‌تیر هست و آخرش ۸۰ امتیاز می‌گیری.'],
+  ['MoveHorizontal','دوراهی','تابلوی سبز راه آسون رو نشون می‌ده. برای ۱۶۰ امتیاز و یه هفت‌تیر، مسیر نارنجی با ۲۴ مانع رو انتخاب کن. هر بار ممکنه پل یا زیرگذر سخت‌تر باشه.'],
   ['Flashlight','تونل تاریک','با دیدن هشدار نارنجی، '+(mobileControls?'دکمهٔ چراغ':'کلید F')+' رو بزن. برای نور بالا دوباره بزن. بار سوم یا یک ثانیه بعد از خروج چراغ خاموش می‌شه.'],
   ['Wind','برف و کویر','سقف سرعت ۸٪ کمتر و امتیاز مسافت ۶٪ بیشتره. کلاه در برف و تاج در کویر افت سرعت رو کمتر می‌کنن.'],
   ['Sparkles','قابلیت‌های ذخیره‌شده',mobileControls?'برای فعال کردن فولاد یا رکوردشکن روی دکمهٔ خودش بالا سمت چپ بزن.':'اولین قابلیت ویژه رو با R و دومی رو با T فعال کن. کلید هر قابلیت کنارش نوشته شده.'],
@@ -297,19 +360,20 @@ function guide(){
  ])
 }
 function changes(){
- folio('تغییرات نسخهٔ ۱.۱۸',[
-  ['MoveHorizontal','پل یا زیرگذر؟','دو مسیر ۳۲۰ متری در دو ارتفاع متفاوت. روی پل از ۱۲ مانع رد شو، ۳ هفت‌تیر بردار و ۸۰ امتیاز بگیر.'],
-  ['Gift','صندوق کیا','هر ۱۵۰۰ امتیاز یک صندوق. وقتی جانت کامله، کارت‌های مربوط به جان نمایش داده نمی‌شن.'],
-  ['Footprints','صدای برخورد و تعقیب','صدای برخورد عوض شده. صدای قدم‌ها از فاصلهٔ ۶ متری افت می‌کنه و هشدار نزدیک شدن بهادر فقط زیر ۷ متر ظاهر می‌شه.'],
-  ['Wind','شروع در کویر','با گلی از کویر شروع کن. گردوخاک کویر، رد سم در برف و خاموشی مهتابی‌ها رو توی مسیر ببین.'],
-  ['Footprints','تعقیب بهادر','فاصله فقط زیر ۱۰ متر نمایش داده می‌شه. اگه توی تونل شلیک کنی، بهادر تا خروج عقب می‌مونه. صدا و لرزش تعقیب رو توی تنظیمات تغییر بده.'],
-  ['Gift','ویس‌های کیا و گلی','کیا موقع باز کردن صندوق حرف می‌زنه و گلی به شلیک، اخطار و نزدیک شدن بهادر واکنش نشون می‌ده.'],
-  ['Warehouse','پیش‌نمایش ارتقا','قبل از خرید، تغییر عددی تجهیزات و درصد هر ارتقا رو ببین.'],
-  ['Trophy','رکورد تازه','بعد از ثبت رکورد شخصی، اسم بازیکن‌هایی رو می‌بینی که از بهترین امتیازشون رد شدی.'],
-  ['Flashlight','موبایل','کیلومترشمار و هفت‌تیر بالا سمت چپ قرار گرفتن. هم‌زمان با حرکت می‌تونی چراغ پایین سمت چپ رو بزنی.']
+ folio('تغییرات نسخهٔ ۱.۱۹',[
+  ['Wind','هوا دست توئه','قبل از حرکت هوا رو انتخاب کن. توی حالت ترکیبی، هر ۶۵۰ متر هوا، موسیقی و اثر تجهیزات عوض می‌شه.'],
+  ['Gift','صندوق کیا','از ۵۰۰۰ امتیاز کارت حماسی و از ۷۰۰۰ امتیاز کارت افسانه‌ای هم ممکنه پیدا کنی.'],
+  ['Radio','پژواک','توی تونل صدای رادیو می‌پیچه و برخورد با هر وسیله صدای خودش رو داره.'],
+  ['Footprints','کویر زنده','حواست به دسته‌های پرنده و آهوهای کنار جاده باشه.'],
+  ['Wind','چهارنعل','بالای ۹۵ کیلومتر بر ساعت، شتر می‌دوه و ریتم صدای سم‌ها عوض می‌شه.'],
+  ['Play','ادامه با گاز','اگه موقع توقف یا باز شدن صندوق گاز دادی، با همون سرعت ادامه می‌دی. با ترمز می‌تونی گاز رو قطع کنی.'],
+  ['MoveHorizontal','دوراهی','روی پل یا توی زیرگذر، تابلوی نارنجی مسیر سخت‌تر رو با ۲۴ مانع و ۱۶۰ امتیاز نشون می‌ده.'],
+  ['Flashlight','تونل‌های بلند','گاهی طول تونل به ۷۲۰ متر می‌رسه. هفت‌تیرها و رهگذرها کمتر شدن.'],
+  ['Footprints','دفتر قندی','افت سرعت ۵ ثانیه طول می‌کشه و بهادر هم همراهت کند می‌شه.'],
+  ['Trophy','شروع دوبارهٔ جدول','رکوردها از صفر شروع می‌شن. فقط امتیاز بالاتر جای رکورد قبلیت رو می‌گیره. پول و خریدها سر جاشون هستن.']
  ])
 }
-act({weather:()=>setWeather((cfg.weather+1)%seasons.length),guide,changes,go:()=>launch(false),riders:()=>launch('rider'),garage:()=>launch(true),settings:()=>settings(),donate,full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('تمام‌صفحه در این مرورگر در دسترس نیست')}},user:account,pause})
+act({guide,changes,go:chooseWeather,riders:()=>launch('rider'),garage:()=>launch(true),settings:()=>settings(),donate,full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('تمام‌صفحه در این مرورگر در دسترس نیست')}},user:account,pause})
 document.addEventListener('fullscreenchange',prefs)
 let elapsed=0,last=0,acc=0,stepAt=0,until=0,popUntil=0,flash=0,stageTime=0,danger=false,lastUI='',preview=0
 let pausedAt=0
@@ -338,6 +402,9 @@ id('introPause').onclick=toggleIntro
 id('skip').onclick=()=>{if(mode==='intro'||mode==='introPause'){dialogue.reset();resume(true);drawRun(0)}}
 function resume(first=false){
  hide();setMode('play');holdVoice(false);hud.hidden=false;id('cinema').hidden=true
+ restoredGas=!first&&resumeGas
+ if(restoredGas)mask|=1
+ resumeGas=false
  acc=0;last=performance.now()
  if(first){stepAt=0;dialogue.rider('start',s)}
  updateHUD();prefs()
@@ -365,8 +432,8 @@ async function launch(shopMode,retry=false){
  const [engine]=await Promise.all([import('./scene.js'),prepare()]);await engine.init(art);art=id("world");world=engine
  }
  if(shopMode){preview=0;hide();setMode('shop');id('home').hidden=true;id('salon').hidden=false;art.hidden=false;garage(shopMode==='rider'?3:0);return}
- let v=await api('start',{weather:cfg.weather});p=upgrade(v.p);selectList(false);token=v.token;s=start(p,v.seed,cfg.weather)
- log=[];mask=0;elapsed=stepAt=0;dialogue.reset();hud.classList.remove("danger")
+ let v=await api('start',{weather:selection});p=upgrade(v.p);token=v.token;s=start(p,v.seed,selection);setWeather(s.weather,false)
+ log=[];mask=0;resumeGas=false;elapsed=stepAt=0;dialogue.reset();hud.classList.remove("danger")
  hide();id('home').hidden=true;art.hidden=false
  id('markers').replaceChildren();floats=[];labels.clear();flash=until=popUntil=0;lastUI='';locationLabel='';danger=false;id('caption').textContent=id('pop').textContent='';id('damage').style.opacity=0
  touch();updateHUD();id('finale').hidden=true
@@ -448,7 +515,18 @@ function garage(tab=0,sel=null,scroll=0,page=0){
  catch(e){toast(e.message)}finally{saving=false}
  }
 }
-let resumeAt=0,dragging=null,targetX=null
+let resumeAt=0,dragging=null,targetX=null,resumeGas=false,restoredGas=false
+function suspendControls(){
+ if(mode==='play')resumeGas=(mask&3)===1
+ mask=0
+ targetX=dragging=null
+}
+function pressControl(bit){
+ // A restored throttle is released by braking or by releasing a fresh gas press.
+ if(bit===2&&restoredGas)mask&=~1
+ if(bit===1||bit===2)restoredGas=false
+ mask|=bit
+}
 function unpause(){
  hide();setMode('count');resumeAt=performance.now()+1500;id('count').hidden=false;id('count').textContent='۳'
 }
@@ -456,7 +534,7 @@ const shortPerk={
  0:'دفع یک مانع',1:'۷٪ آسیب کمتر',3:'افزایش سقف جان',4:'احیا با ۲۵ جان',5:'شتاب و سرعت بیشتر',
  7:'۱۵٪ فرمان سریع‌تر',8:'بدون آسیب',9:'بازیابی سریع سرعت',11:'۶۰ امتیاز هر لایی',12:'امتیاز مسافت ×۲',
  13:'مهتابی تونل',16:'فرصت بیشتر برای جاخالی',17:'سپر بعد از ضربه',20:'جذب هفت‌تیر',
- 22:'نصف زمان اخطار',23:'۲ جان برای هر لایی',24:'سپر بعد از شلیک'
+ 22:'اخطار ۳ ثانیه‌ای',23:'۲ جان برای هر لایی',24:'سپر بعد از شلیک'
 }
 function effectList(detail=false){
  const rows=[]
@@ -482,7 +560,7 @@ function effectList(detail=false){
 }
 function pause(){
  if(!['play','paused'].includes(mode))return
- setMode('paused');holdVoice(true);mask=0;dragging=null;targetX=null
+ suspendControls();setMode('paused');holdVoice(true)
  modal('توقف بازی',buttons([['resume',icon('Play')+'ادامهٔ بازی','red'],['options',icon('Settings')+'تنظیمات'],['exit',icon('X')+'رها کردن این دست']])+'<small>' + (mobileControls?'قابلیت‌های ذخیره‌شده رو از بالا سمت چپ فعال کن':keyHelp()+' · قابلیت‌های ویژه «R» و «T»') +'</small>',unpause)
  overlay.className='pausedPanel'
  id('pauseEffects').innerHTML='<h3>اثرات فعال</h3>'+(effectList(true)||'<p>فعلاً اثری فعال نیست.</p>')
@@ -497,7 +575,7 @@ function perkLabel(i){
  return {instant:'اثر فوری',new:'قابلیت جدید',upgrade:'ارتقا'}[change.type]
 }
 function offer(){
- hud.hidden=true;setMode('cards');stageTime=performance.now();mask=0;targetX=dragging=null;playField('bump',.36,1.37);dialogue.event('chest',s)
+ suspendControls();hud.hidden=true;setMode('cards');stageTime=performance.now();playField('bump',.36,1.37);dialogue.event('chest',s)
  modal('صندوقچهٔ کیا'+(s.chestHeal?' · +'+s.chestHeal+' جان':''),'<div class="market"><img class="kia-photo" src="art/kia-photo.webp" alt="کیا"><div class="cards">'+s.cards.map((j,i)=>'<button class="choice" style="--tier:'+tier(j)[1]+'" id="card'+i+'">'+icon(perks[j][2])+'<em>'+tier(j)[0]+'</em><b>'+perks[j][0]+'</b><small>'+perks[j][1]+'</small><small>'+perkLabel(j)+'</small><kbd>'+(i+1)+'</kbd></button>').join('')+'</div></div>',null)
  overlay.className='marketplace dimensional';if(cfg.sub)panel.querySelector('.market').insertAdjacentHTML('beforeend','<div id="kiaLine"></div>')
  s.cards.forEach((v,i)=>id('card'+i).onclick=()=>{
@@ -518,6 +596,15 @@ function losing(){
  const f=id('finale');f.hidden=false;f.className=caught?'caught':'wreck';f.innerHTML='<div><small>'+zones[zone(s)]+' · '+fmt(s.d)+' متر</small><h2>'+(caught?'بهادر رسید!':'آخرین نفس')+'</h2></div>'
 }
 
+async function saveRun(payload){
+ for(let attempt=0;attempt<3;attempt++){
+  try{return await api('finish',payload)}
+  catch(err){
+   if(attempt===2||!(err instanceof TypeError||err.name==='TimeoutError'||err.retryable))throw err
+   await new Promise(resolve=>setTimeout(resolve,400*(attempt+1)))
+  }
+ }
+}
 async function finish(){
  setMode('end');id('finale').hidden=true;mask=0;playField('click',.4,.56)
  const pre=p.money
@@ -525,9 +612,13 @@ async function finish(){
  let title=s.end==='caught'?'بهادر گرفتت!':'جون شتر تموم شد'
  modal(title,'در حال ثبت امتیاز…',null)
  let fail=false,newBest=false,passed=[]
- try{({p,newBest,passed}=await api('finish',{token,log}))}catch(err){fail=true;toast(err.message)}
+ try{
+  const result=await saveRun({token,log,receipt:crypto.randomUUID?.()})
+  p=result.p;newBest=result.newBest;passed=result.passed
+  if(newBest&&signed)ranks()
+ }catch(err){fail=true;toast(err.message)}
  refresh()
- modal(title,'<div class="line"><b class="gold" style="font-size:30px">'+fmt(s.score)+'</b>'+(newBest?'<strong class="bestNotice">رکورد شخصی تازه!</strong>':'امتیاز')+'</div>'+(passed.length?'<div class="passed">رکورد این بازیکن‌ها رو زدی<br>'+passed.map(n=>'<bdi>'+safe(n)+'</bdi>').join('، ')+'</div>':'')+'<div class="row">مسافت <b>'+fmt(s.d)+' متر</b></div><div class="row">لایی و برخورد<b>'+s.near+' لایی · '+s.hit+' برخورد</b></div><div class="row">پول<b>'+(fail?'ذخیره نشد':fmt(p.money-pre)+' +')+'</b></div>'+buttons([['retry','دوباره بازی کن','red'],['back','منوی اصلی']]),menu)
+ modal(title,'<div class="line"><b class="gold" style="font-size:30px">'+fmt(fail?s.score:p.last)+'</b>'+(newBest?'<strong class="bestNotice">رکورد شخصی تازه!</strong>':'امتیاز')+'</div>'+(passed.length?'<div class="passed">رکورد این بازیکن‌ها رو زدی<br>'+passed.map(n=>'<bdi>'+safe(n)+'</bdi>').join('، ')+'</div>':'')+'<div class="row">مسافت <b>'+fmt(s.d)+' متر</b></div><div class="row">لایی و برخورد<b>'+s.near+' لایی · '+s.hit+' برخورد</b></div><div class="row">پول<b>'+(fail?'ذخیره نشد':fmt(p.money-pre)+' +')+'</b></div>'+buttons([['retry','دوباره بازی کن','red'],['back','منوی اصلی']]),menu)
  act({retry:()=>launch(false,true),back:menu})
 }
 function showPop(txt){id('pop').textContent=txt;popUntil=elapsed+1150}
@@ -581,6 +672,7 @@ function updateMarkers(){
  for(const [key,el] of labels)if(!visible.has(key)){el.remove();labels.delete(key)}
 }
 function event(k,o,source){
+ if(k==='weather'){setWeather(o,false);showPop(seasons[o])}
  dialogue.event(k,s)
  if(k==='beamOff')updateBeam()
  if(k==='heal')popup({x:s.x},'+'+o+' ♥','gain','هزار امتیاز!')
@@ -591,7 +683,7 @@ function event(k,o,source){
   popup(o,'+10','gain','یکی رو ناکار کردی!')
  }
  if(k==='crash'||k==='wall'){
- playField('bump',.86,.8+Math.random()*.32);popup(source||{x:s.x},'−'+o+' ♥','loss',k==='wall'?'به لبهٔ مسیر خوردی!':source?.kind==='goli'?'به گلی خوردی!':'به مانع خوردی!')
+ impact(k==='wall'?'wall':source?.kind);popup(source||{x:s.x},'−'+o+' ♥','loss',k==='wall'?'به لبهٔ مسیر خوردی!':source?.kind==='goli'?'به گلی خوردی!':'به مانع خوردی!')
  id('damage').style.background='radial-gradient(ellipse,transparent 36%,#ee1717ac)'
  flash=elapsed+530
  }
@@ -681,7 +773,7 @@ function updateHUD(){
  if(!mobileControls)miniMap()
  tunnelHint()
  const junction=s.forks.find(f=>s.d>=f.start-55&&s.d<f.end)
- const label=junction?(s.d<junction.start?'':junction.risk===junction.choice?'پل حلی':'زیرگذر حلی'):s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
+ const label=junction?(s.d<junction.start?'':junction.bridge===junction.choice?'پل حلی':'زیرگذر حلی'):s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
  if(mode==='play'&&locationLabel!==label){
   locationLabel=label
   id('place').textContent=label
@@ -743,7 +835,7 @@ function touch(){
  id('pad').innerHTML=(cfg.drag?[1,0]:[2,3,1,0]).map(j=>'<button data-key="'+j+'" aria-label="'+keyNames[j]+'" class="'+(j===0?'gas pedal':j===1?'brake pedal':'')+'">'+(j<2?keyNames[j]:icon(j===2?'ChevronLeft':'ChevronRight'))+'</button>').join('')
  id('pad').querySelectorAll('button').forEach(n=>{
  const bit=1<<n.dataset.key,held=new Set()
- n.onpointerdown=e=>{e.preventDefault();n.setPointerCapture(e.pointerId);held.add(e.pointerId);mask|=bit}
+ n.onpointerdown=e=>{e.preventDefault();n.setPointerCapture(e.pointerId);held.add(e.pointerId);pressControl(bit)}
  n.onlostpointercapture=n.onpointerup=n.onpointercancel=e=>{held.delete(e.pointerId);if(!held.size)mask&=~bit}
  })
 }
@@ -775,11 +867,13 @@ addEventListener('keydown',e=>{
  if(binding>=0){e.preventDefault();if(['KeyF','KeyR','KeyT'].includes(e.code)){toast('کلیدهای F و R و T مخصوص چراغ و قابلیت‌های ویژه هستن');return}if(!['Enter','Escape','Tab','ArrowUp','ArrowRight','ArrowLeft','ArrowDown'].includes(e.code)){let j=cfg.keys.indexOf(e.code);if(j>=0)cfg.keys[j]=cfg.keys[binding];cfg.keys[binding]=e.code;prefs()}settings(2);return}
  if(e.code==='Escape'){e.preventDefault();if(!overlay.hidden)onClose?.();else pause();return}
  if(mode==='cards'&&/^Digit[123]$/.test(e.code)){id('card'+(e.code.at(-1)-1)).click();return}
- if(mode==='menu'&&overlay.hidden&&e.code==='Enter'&&e.target.tagName!=='BUTTON')launch(false)
- if(mode==='play'&&idx(e.code)!==-1){e.preventDefault();mask|=1<<idx(e.code)}
+ if(mode==='menu'&&overlay.hidden&&e.code==='Enter'&&e.target.tagName!=='BUTTON')chooseWeather()
+ if(mode==='play'&&idx(e.code)!==-1){e.preventDefault();pressControl(1<<idx(e.code))}
+ else if(mode==='count'&&idx(e.code)===0)resumeGas=true
+ else if(['paused','cards','count'].includes(mode)&&idx(e.code)===1)resumeGas=false
 })
 addEventListener('keyup',e=>{if(idx(e.code)>=0)mask&=~(1<<idx(e.code))})
-addEventListener('blur',()=>{mask=0;if(mode==='play')pause();else if(mode==='intro')toggleIntro()})
+addEventListener('blur',()=>{if(mode==='play')pause();else if(mode==='intro')toggleIntro();mask=0})
 document.addEventListener('visibilitychange',()=>{prefs();if(document.hidden){holdVoice(true);if(mode==='play')pause();else if(mode==='intro')toggleIntro()}else if(!['paused','introPause','count'].includes(mode))holdVoice(false)})
 function frame(t){
  requestAnimationFrame(frame)
@@ -817,11 +911,13 @@ function frame(t){
  if(s.mask!==controls)log.push([s.t,controls])
  step(s,controls,event);acc-=1000/60
  }
+ roomSound(Math.max(tunnelShade(s),shelter(s)*.7))
  if(!s.end&&!s.cards){chaseSound(t);updateDJ();dialogue.update(s,audioDelta,mode)}
  if(s.d>stepAt){
- playField('hoof'+(hoof++%3),.24,.87+Math.random()*.21)
+ const beat=hoof++%4
+ playField('hoof'+beat%3,.24+s.gallop*(beat===0?.055:-.04),.87+Math.random()*.21+.085*s.gallop)
  if(cfg.weather===1&&cfg.flicker&&Math.floor(s.d/2.42)%16===5&&!([1,4,8].includes(zone(s))))playField('click',.26,.87,true)
- stepAt=s.d+2.42
+ stepAt=s.d+2.42+([2.1,2.45,2.3,4.49][beat]-2.42)*s.gallop
  }
  if(elapsed>until)id('caption').textContent=''
  if(elapsed>popUntil)id('pop').textContent=''
@@ -832,7 +928,7 @@ function frame(t){
  if(s.cards)offer()
  if(s.end)losing()
 }
-setWeather(cfg.weather);refresh();setMode('menu');ranks();requestAnimationFrame(frame)
+menuWeather();refresh();setMode('menu');ranks();requestAnimationFrame(frame)
 let sessionReady=api('me').then(v=>{if(v.name&&!name)enter(v)}).catch(()=>toast('ارتباط با سرور برقرار نشد'))
 
 

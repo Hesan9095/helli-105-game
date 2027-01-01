@@ -282,14 +282,18 @@ export function camel(scene,p){
  egg(knee,hide,0,0,0,.105,.117,.118)
  rod(knee,tan,[0,0,0],[0,-.562,.038],.079,.062)
  egg(knee,hide,0,-.559,.03,.076,.097,.088)
- egg(knee,toe,0,-.641,-.046,.107,.091,.169)
+ const fetlock=group(knee,0,-.559,.03)
+ egg(fetlock,toe,0,-.082,-.076,.107,.091,.169)
+ for(const side of [-1,1])egg(fetlock,hide,side*.048,-.087,-.188,.057,.067,.085)
+ egg(hip,fur,0,-.15,j*.047,.154,.316,.19)
+ rod(hip,hide,[0,-.26,j*.083],[0,-.604,j*.062],.065,.038)
  if(anklet){
   rod(knee,anklet,[0,-.49,0],[0,-.54,0],.104)
   for(let a=0;a<6;a++)egg(knee,anklet,.10*sin(a*pi/3),-.54,.10*cos(a*pi/3),.026,.04,.026)
  }
  if(boots>36)for(let l=0;l<4;l++)rod(knee,l%2?brass:boots===37?leather:boots===38?edge:0xded6c7,[0,-.22-l*.069,.017],[0,-.288-l*.069,.021],.084)
  fuse(hip);fuse(knee)
- legs.push({hip,knee,i,j})
+ fuse(fetlock);legs.push({hip,knee,fetlock,i,j})
  }}
  const [,,premiumHat]=garagePages[2][6][1],premiumCrown=garagePages[2][7][1][2]
  if(band){
@@ -344,12 +348,20 @@ export function camel(scene,p){
  pistol.visible=false
  for(let g of [tail,face,neck,body])fuse(g)
  shadow(root,2.3,4.55)
- return {root,lights,person,pistol,flash,firingArm,move(u,time,vx=0,die=0,move=1,look=0,aiming=false){
- body.position.y=Math.abs(sin(u))*.054*move-die*.34;body.rotation.z=-vx*.009+die*.5
- neck.rotation.x=.045*sin(u+.3)*move;face.rotation.x=.057*sin(u+.7)*move
+ return {root,lights,person,pistol,flash,firingArm,move(u,time,vx=0,die=0,move=1,look=0,aiming=false,run=0){
+ const gallop=run*run*(3-2*run)*move*(1-die)
+ const lift=gallop*(.082+.105*sin(u-.35)+.022*cos(2*u))
+ body.position.y=Math.abs(sin(u))*.054*move*(1-gallop)+lift-die*.34
+ body.rotation.x=.082*gallop*cos(u)
+ body.rotation.z=-vx*.009+die*.5+.023*gallop*sin(u+.5)
+ neck.rotation.x=.045*sin(u+.3)*move-gallop*(.14+.116*cos(u-.33))
+ face.rotation.x=.057*sin(u+.7)*move+.108*gallop*sin(u+.5)
  tail.rotation.z=sin(u*.48)*.27
+ tail.rotation.x=gallop*(-.58+.14*cos(u))
  person.animate(time)
- person.torso.rotation.x=.065+sin(u)*.04*move
+ person.torso.rotation.x=.065+sin(u)*.04*move+gallop*(.19-.086*sin(u-.65))*(1-Math.abs(look))
+ person.g.position.y=2.259+gallop*(.041+.052*sin(u-.96))
+ person.h.rotation.x-=gallop*(.1+.045*cos(u))
  person.torso.rotation.y=(aiming?.85:1.14)*look
  person.h.rotation.y=person.h.rotation.y*(1-Math.abs(look))+(aiming?1.42:1.49)*look
  person.h.rotation.x-=.09*Math.abs(look)
@@ -358,10 +370,23 @@ export function camel(scene,p){
   arm.rotation.set(-.65+.31*j*look,0,j*.095)
   fore.rotation.set(-.96,0,-j*.22)
  }
- for(const {hip,knee,i,j} of legs){
+ for(const {hip,knee,fetlock,i,j} of legs){
  const phase=u+i*1.57+j*.49
- hip.rotation.x=sin(phase)*.48*move;knee.rotation.x=(Math.max(0,cos(phase))*.69-.08)*move
- knee.scale.y=1+.16*Math.max(0,-cos(phase))*Math.abs(sin(phase))*move
+ const lead=u+(j>0?pi:0)+i*.37
+ const swing=.68*sin(lead)+j*.075
+ const flex=(j>0?1:-1)*(.82*Math.max(0,cos(lead-.32))-.06)
+ hip.position.y=1.385+lift-j*.654*body.rotation.x+.028*sin(phase)*move
+ hip.position.z=j*.654+.06*cos(phase)*move
+ hip.rotation.z=i*.035*sin(phase)*move-vx*.003
+ hip.rotation.x=(1-gallop)*sin(phase)*.48*move+gallop*swing
+ knee.rotation.x=(1-gallop)*(Math.max(0,cos(phase))*.69-.08)*move+gallop*flex
+ // Keep each planted hoof above the ground as the shoulders and hips pitch.
+ const angle=hip.rotation.x+knee.rotation.x
+ const fold=Math.max(0,cos(lead-.32))*gallop
+ fetlock.rotation.x=-angle*.79+fold*.53
+ const free=1+.16*Math.max(0,-cos(phase))*Math.abs(sin(phase))*move*(1-gallop)
+ const clearance=hip.position.y-.648*cos(hip.rotation.x)-.03*sin(angle)-.095+.076*sin(angle+fetlock.rotation.x)
+ knee.scale.y=Math.min(free,clearance/Math.max(.08,.559*cos(angle)+.082*cos(angle+fetlock.rotation.x)))
  }
  }}
 }

@@ -39,11 +39,34 @@ for(let i=0;i<2;i++){
    db.prepare("INSERT INTO players(uid,nick,best,profile) VALUES(?,?,?,?)").run(nick,nick,points,'{}')
   }
  }
- let data=await call('finish',{token,log});assert.equal(data.p.last,Math.floor(s.score))
+ const receipt=crypto.randomUUID()
+ let data=await call('finish',{token,log,receipt});assert.equal(data.p.last,Math.floor(s.score))
+ const duplicate=await call('finish',{token,log,receipt})
+ assert(duplicate.alreadySaved)
+ assert.equal(duplicate.p.money,data.p.money)
+ assert.equal(duplicate.p.best,data.p.best)
  assert.equal(data.newBest,true)
  assert.deepEqual(data.passed,i?[]:['second','first'])
  db.exec("DELETE FROM accounts WHERE uid IN ('first','second','tied','visitor'); DELETE FROM players WHERE uid IN ('first','second','tied','visitor')")
  await call('finish',{token,log},400)
+ if(!i){
+  const short=await call('start')
+  const run=start(short.p,short.seed)
+  while(!run.end)step(run,2)
+  db.exec('UPDATE players SET started=0')
+  const lower=await call('finish',{token:short.token,log:[[0,2],[run.t,0]]})
+  assert.equal(lower.p.last,Math.floor(run.score))
+  assert(!lower.newBest&&lower.p.last<lower.p.best)
+  assert.equal((await call('members'))[0].best,data.p.best)
+  // Start the next attempt with a smaller valid historical record.
+  db.exec("UPDATE players SET best=1,profile=json_set(profile,'$.last',1,'$.best',1)")
+  const higherRun=await call('start'),next=start(higherRun.p,higherRun.seed)
+  while(!next.end)step(next,2)
+  db.exec('UPDATE players SET started=0')
+  const higher=await call('finish',{token:higherRun.token,log:[[0,2],[next.t,0]]})
+  assert(higher.newBest&&higher.p.best===Math.floor(next.score))
+  assert.equal((await call('members'))[0].best,higher.p.best)
+ }
  if(data.p.money>=90)assert((await call('buy',{i:5})).p.levels[5]===1)
 }
 {
@@ -119,7 +142,9 @@ assert.equal(bumps,1);assert.equal(edge.hp,97)
 for(let n=0;n<10;n++)step(edge,4)
 const x=edge.x
 for(let n=0;n<16;n++)step(edge,0)
-assert.equal(edge.x,x)
+assert(edge.x<x&&edge.x>x-.9)
+for(let n=0;n<22;n++)step(edge,0)
+assert.equal(edge.vx,0)
 const orders=new Set()
 for(let i=0;i<100;i++){
  const p=start(fresh(),i*5217039),rooms=new Map()
@@ -142,12 +167,13 @@ const {season}=await import('./server.js')
 const before=db.prepare("SELECT uid,profile FROM players ORDER BY uid").all()
 const accounts=db.prepare("SELECT * FROM accounts ORDER BY uid").all()
 const sessions=db.prepare("SELECT * FROM sessions ORDER BY uid").all()
-db.exec("DELETE FROM seasons; UPDATE players SET token='old'")
+db.exec("DELETE FROM seasons; INSERT INTO seasons VALUES ('1.5',1); UPDATE players SET token='old'")
 await Promise.all([season({...env.DB}),season({...env.DB})])
 for(let r of before){
  const row=db.prepare("SELECT * FROM players WHERE uid=?").get(r.uid)
  assert.equal(row.best,0);assert.equal(row.token,null)
- assert.deepEqual(JSON.parse(row.profile),{...JSON.parse(r.profile),last:0,best:0})
+ const expected={...JSON.parse(r.profile),last:0,best:0};delete expected.finishReceipt
+ assert.deepEqual(JSON.parse(row.profile),expected)
 }
 assert.deepEqual(db.prepare("SELECT * FROM accounts ORDER BY uid").all(),accounts)
 assert.deepEqual(db.prepare("SELECT * FROM sessions ORDER BY uid").all(),sessions)
@@ -185,7 +211,7 @@ const {tier,tiers}=await import('./core.js')
 const rates=[0,0,0,0]
 for(let i=0;i<2500;i++){
  const s=start(fresh(),i*1091)
- s.score=1500
+ s.score=s.nextChest=7500
  s.warning=4
  step(s,1)
  assert(s.cards.every(i=>![2,3,4,14,19,23,26].includes(i)))
@@ -238,7 +264,7 @@ for(let i=-12;i<=54;i++){
  shade=value
 }
 assert.equal(shade,1)
-assert(passage.end-passage.start>=240&&passage.end-passage.start<=320)
+assert([240,280,320,640,680,720].includes(passage.end-passage.start))
 const approach=start(fresh(),975)
 approach.d=passage.start-100
 fill(approach);approach.v=22
@@ -326,8 +352,8 @@ for(const seed of [1,2,39,40,63,128])for(const sign of [-1,1]){
  const run=start(fresh(),seed,3),first=run.forks[0]
  Object.assign(run,{d:first.start-1,x:sign*first.risk*3.15,v:18})
  let reward=0
- const items=run.items.filter(o=>o.fork&&o.branch===sign*first.risk)
- assert.equal(items.filter(o=>o.kind!=='gun').length,sign===1?12:3)
+ const items=run.items.filter(o=>o.fork&&o.branch===sign*first.risk&&o.kind!=='man').sort((a,b)=>a.d-b.d)
+ assert.equal(items.filter(o=>o.kind!=='gun').length,sign===1?24:3)
  assert.equal(first.end-first.start,320)
  while(run.d<first.end&&!run.end){
   const next=items.find(o=>o.d>run.d)
@@ -335,8 +361,8 @@ for(const seed of [1,2,39,40,63,128])for(const sign of [-1,1]){
   step(run,1|(Math.abs(goal-run.x)<.09?0:run.x<goal?8:4),(k,n)=>{if(k==='forkBonus')reward+=n})
  }
  assert.equal(run.hp,100)
- assert.equal(run.bullets,sign===1?3:0)
- assert.equal(reward,sign===1?80:0)
+ assert.equal(run.bullets,sign===1?1:0)
+ assert.equal(reward,sign===1?160:0)
 }
 for(const seed of [11,27,70]){
  const run=start(fresh(),seed,3)
@@ -353,3 +379,60 @@ for(const seed of [11,27,70]){
  assert(run.cards.every(i=>![2,3,4,14,19,23,26].includes(i)))
 }
 console.log('PASS: record names, profile migration, tier costs, tunnel suppression, lamp delay and fork rewards')
+
+const difficulty=new Set(),tunnelLengths=new Set()
+for(let seed=0;seed<100;seed++){
+ const section=start(fresh(),seed*103)
+ const f=section.forks[0]
+ difficulty.add(f.risk===f.bridge?'bridge':'underpass')
+ assert([1,2].includes(section.items.filter(o=>o.kind==='man'&&o.fork).length))
+ section.d=450;fill(section)
+ const tube=section.tunnels[0]
+ tunnelLengths.add(tube.end-tube.start)
+}
+assert.equal(difficulty.size,2);assert.equal(tunnelLengths.size,6)
+for(const antidote of [0,-1]){
+ const run=start(fresh(),10,3)
+ Object.assign(run,{d:1700,v:26.5,gap:6,runnerGap:6,next:5000,side:5000,items:[{kind:'qandi',x:5.55,d:1700.01}],forks:[],bikes:[]})
+ run.powers[22]=antidote
+ step(run,1)
+ const delay=antidote?3:5
+ assert.equal(run.warning,delay)
+ const gap=run.gap
+ for(let i=0;i<delay*60-1;i++)step(run,1)
+ assert(run.warning>0&&run.gap>=gap&&run.v<23)
+ step(run,1);assert.equal(run.warning,0)
+ for(let i=0;i<120;i++)step(run,1)
+ assert.equal(run.gallop,1)
+ for(let i=0;i<60;i++)step(run,2)
+ assert.equal(run.gallop,0)
+}
+console.log('PASS: rotating bridge difficulty, longer tunnels, matched slowdown, gallop and braking')
+
+for(const score of [4500,6000,7500]){
+ const seen=new Set()
+ for(let seed=0;seed<350;seed++){
+  const r=start(fresh(),seed*97)
+  r.score=r.nextChest=score;step(r,1)
+  for(const id of r.cards)seen.add(tiers.indexOf(tier(id)))
+ }
+ assert.equal(seen.has(2),score>=5000)
+ assert.equal(seen.has(3),score>=7000)
+}
+for(const seed of [3,16]){
+ const r=start(fresh(),seed,4),weather=new Set([r.weather])
+ Object.assign(r,{items:[],forks:[],next:5000,side:5000})
+ for(let i=1;i<=4;i++){
+  r.d=i*650;step(r,1)
+  weather.add(r.weather);assert.equal(r.gear,r.weatherGear[r.weather])
+ }
+ assert.equal(weather.size,4);assert.equal(r.weather,seed%4)
+}
+{
+ const r=start(fresh(),1)
+ Object.assign(r,{d:2000,v:29,items:[],forks:[],next:5000,side:5000,score:1460})
+ let cue=0,hits=0
+ for(let n=0;n<110&&!r.cards;n++)step(r,1,k=>{if(k==='kiaSoon'){cue=r.t;hits++}})
+ assert.equal(hits,1);assert(r.cards&&Math.abs(r.t-cue-60)<2)
+}
+console.log('PASS: mixed weather cycle, rarity cutoffs, one-second Kia cue')

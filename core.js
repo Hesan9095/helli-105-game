@@ -22,7 +22,7 @@ null,
 ['معاملهٔ کیا','۲۰ جان و ۶۰ امتیاز فوری','Sparkles'],
 ['آهن‌ربای کیا','۱۲ ثانیه، برد جذب از ۰٫۴ به ۱٫۲۶ متر','Target'],
 null,
-['پادزهر ناظم','مدت اخطارها از ۶ به ۳ ثانیه می‌رسد','ShieldPlus'],
+['پادزهر ناظم','اخطار قندی از ۵ و مشهدی از ۶ به ۳ ثانیه می‌رسه','ShieldPlus'],
 ['لایی شفابخش','۲ جان برای هر لایی','HeartPulse'],
 ['تیر برگشتی','۷ ثانیه سپر بعد از شلیک','Shield'],
 ['فرار میلی‌متری','هر لایی بهادر را ۴ متر عقب می‌اندازد','Footprints'],
@@ -148,9 +148,11 @@ export function equipment(p,weather){
 }
 export function start(p,seed,weather=0){
  upgrade(p)
+ const mixed=weather===4
+ if(mixed)weather=seed%4
  const rider=cast[p.equip[4]-19][0],gear=equipment(p,weather),hp=gear.hp
- let s={weather,gear,stored:[null,null],rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1500,nextHeal:1000,
- beam:0,lightOut:0,shots:0,repulsedUntil:0,forks:[],runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:3.2,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
+ let s={weather,gear,mixed,nextWeather:650,weatherGear:mixed?[0,1,2,3].map(n=>equipment(p,n)):null,stored:[null,null],rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1500,nextHeal:1000,
+ gallop:0,stride:0,beam:0,lightOut:0,shots:0,repulsedUntil:0,forks:[],runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:3.2,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
  fill(s);return s
 }
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
@@ -223,6 +225,10 @@ export function tunnelShade(s,d=s.d){
  const u=clamp((Math.min(d-tube.start,tube.end-d)+12)/66,0,1)
  return u*u*(3-2*u)
 }
+export function shelter(s){
+ const f=s.forks.find(o=>o.choice&&o.choice!==o.bridge&&s.d>=o.start&&s.d<o.end)
+ return f?clamp((Math.min(s.d-f.start,f.end-s.d)-47)/20,0,1):0
+}
 export const inTunnel=(s,d=s.d)=>s.tunnels.some(t=>d>=t.start&&d<t.end)
 function race(s,o,dt,emit){
  const travel=s.d-o.d,side=Math.sign(o.x),b=s.powers
@@ -286,14 +292,17 @@ export function fill(s){
  s.side+=i===0?176:8*(22+Math.floor(rand(s)*4))
  if(i%4===1&&k!=='red105'){
   const start=left+52
-  const end=start+240+40*((s.route+i)%3)
+  const long=((s.route>>>5)+Math.floor(i/4))%3===0
+  const end=start+(long?640:240)+40*((s.route+i)%3)
   s.tunnels.push({start,end})
   s.side=end+52
  }else {
   if(i%4===0&&k!=='red105'){
    const risk=((s.route>>>((i/4)%31))&1)?1:-1
    const start=left+76,end=start+320
-   s.forks.push({start,end,risk})
+   // Difficulty rotates independently from the physical side of the bridge.
+   const bridge=(((s.route>>>6)+Math.floor(i/4))%2)?-risk:risk
+   s.forks.push({start,end,risk,bridge})
    for(const bike of s.bikes){
     if(!bike.sprint&&bike.d+bike.length>start-54)bike.length=Math.max(140,start-bike.d-54)
    }
@@ -312,17 +321,24 @@ export function fill(s){
   const safe=1-risk
   const kinds=['bin','desk','tires','barrier','bench','roadblock','cart','crates','locker','speaker','server','drums']
   const first=(s.route>>>4)&1,shift=(s.route+start)%kinds.length
+  // Pairs and triples stay in one lane. Keep at least 17.5 metres between
+  // different blocked lanes so the player can steer across even at 32 m/s.
   for(let n=0;n<12;n++){
    const outside=(first+n+Math.floor(n/4))%2
-   const x=risk*(outside?4.72:1.58),d=start+30+23*n
+   const x=risk*(outside?4.72:1.58),d=start+28+23*n
    const kind=kinds[(n+shift)%kinds.length]
    const props={fork:true,angle:0,safe,branch:risk,wide:!!wideModels[kind]}
    add(kind,d,x,props)
-   if(n===2||n===6||n===10)add('gun',d+1.3,risk*(outside?1.58:4.72),{fork:true,safe,branch:risk})
+   add(kinds[(n+shift+5)%kinds.length],d+5.3,x,{...props,wide:false})
+   if(n===6)add('gun',d+1.3,risk*(outside?1.58:4.72),{fork:true,safe,branch:risk})
   }
   for(const [j,k] of ['papers','trash','files'].entries()){
    add(k,start+76+83*j,-risk*(j===1?4.72:1.58),{fork:true,angle:0,safe,branch:-risk})
   }
+  const pedestrianSide=((s.route+start)>>>3)&1?risk:-risk
+  const pedestrian=(side,dist)=>add('man',start+dist,side*1.58,{fork:true,safe,branch:side})
+  pedestrian(pedestrianSide,115)
+  if(((s.route+start)>>>5)%3===0)pedestrian(-pedestrianSide,223)
   s.safe=1;s.next=end+25
   continue
  }
@@ -337,7 +353,7 @@ export function fill(s){
  const wide=!!wideModels[kind]&&d>65&&Math.abs(angle)<.19+stage*.15
  add(kind,d+offset,lane(i),{safe:s.safe,wave:d,wide,angle:wide?0:angle})
  }
- const walk=d>=s.lastSide+84&&rand(s)<.36&&!s.items.some(o=>Math.abs(o.x)>4.5&&Math.abs(o.d-d)<48)
+ const walk=d>=s.lastSide+200&&rand(s)<.14&&!s.items.some(o=>Math.abs(o.x)>4.5&&Math.abs(o.d-d)<48)
  if(walk){add('man',d,lane(others[0]),{safe:s.safe,wave:d});s.lastSide=d}
  else block(others[0],0)
  const shift=rand(s)<.46+stage*.49?4+rand(s)*4:0
@@ -347,7 +363,7 @@ export function fill(s){
  if(s.pick<d+gap*.5){
  const at=d+shift+2.4
  add('gun',at,lane(s.safe))
- s.pick=at+116+rand(s)*47
+ s.pick=at+260+rand(s)*125
  }
  s.next+=gap
  }
@@ -362,8 +378,8 @@ export const active=s=>s.powers.map((v,i)=>v?i:-1).filter(i=>i!=null&&i>=0)
 export const tiers=[
  ['معمولی','#89e2bd',55,[2,7,9,18,26]],
  ['کمیاب','#6dc9ff',28,[0,5,11,13,20,22]],
- ['حماسی','#d1a0ff',13,[1,3,12,16,17,23]],
- ['افسانه‌ای','#ffc758',4,[4,8,24]]
+ ['حماسی','#d1a0ff',10,[1,3,12,16,17,23]],
+ ['افسانه‌ای','#ffc758',2,[4,8,24]]
 ]
 export const tier=i=>tiers.find(t=>t[3].includes(i))
 function drawPerk(s,choices){
@@ -376,7 +392,7 @@ function drawPerk(s,choices){
 }
 function pool(s){
  return perks.map((_,i)=>i).filter(i=>{
- if(!tier(i))return false
+ if(!tier(i)||(s.score<7000&&tier(i)===tiers[3])||(s.score<5000&&tier(i)===tiers[2]))return false
  if(s.hp>=s.max&&[2,3,4,14,19,23,26].includes(i))return false
  if(i===3&&s.max>=s.baseHP+80)return false
  if(s.powers[i]&&!(i in extended)&&!(i===3&&s.max<s.baseHP+80))return false
@@ -442,9 +458,15 @@ export function paceAt(distance){
 }
 export function step(s,m,emit=()=>{}){
  if(s.end||s.cards)return
+ if(s.mixed&&s.d>=s.nextWeather){
+  s.nextWeather+=650
+  s.weather=(s.weather+((s.route&16)?3:1))%4
+  s.gear=s.weatherGear[s.weather]
+  emit('weather',s.weather)
+ }
  let b=s.powers,L=s.lv,gear=s.gear,dt=(b[16]?.58:1)/60
  s.t++
- for(const key of ['warning','penalty','protection'])s[key]=Math.max(0,s[key]-dt)
+ for(const key of ['warning','penalty','protection'])s[key]=Math.max(0,s[key]-dt-1e-12)
  if(s.shot>0){
   s.shot--
   if(s.shot===52){
@@ -467,13 +489,16 @@ export function step(s,m,emit=()=>{}){
  const ramp=.34+.18*pace+.48*clamp((s.v-4)/18,0,1)
  s.v+=clamp(target-s.v,-dt*(m&2?23+L[2]*3+gear.extraBrake:6),dt*ramp*(s.rider==='rahim'?1.10:1)*(s.rider==='qandi'?.94:1)*(10+gear.extraAccel+L[0]*1.6+(b[5]?9:0)+(b[9]?7:0)))
  s.v=Math.min(speedCap,s.v)
+ const running=s.v*3.6>95
+ s.gallop=clamp(s.gallop+dt*(running?2.45:-3.15),0,1)
+ s.stride+=s.v*dt*(.976-.42*s.gallop)
  let steer=((m&8?1:0)-(m&4?1:0))*(9+L[1]*.6)*(b[7]?1.15:1)*gear.steering
  if(s.penalty)steer*=.84
- s.vx+=(steer-s.vx)*dt*(14+L[4]*1.2+(b[10]?9:0))*gear.response
+ s.vx+=(steer-s.vx)*dt*(steer?(14+L[4]*1.2+(b[10]?9:0))*gear.response:11)
  let old=s.d,move=s.v*dt;s.d+=move
  // Bit 16 records free steering in the same input stream used by score replay.
  const freeSteer=Boolean(m&16)
- if(!freeSteer&&!steer&&!s.edge)s.vx=0
+ if(!steer&&Math.abs(s.vx)<.035)s.vx=0
  const bendDrift=freeSteer ? .76*(bend(s.d,s.route)-bend(old,s.route))*0.36 : 0
  const nx=s.x+s.vx*dt-bendDrift
  const split=s.forks.find(f=>s.d>=f.start&&s.d<f.end)
@@ -498,7 +523,7 @@ export function step(s,m,emit=()=>{}){
    const edge=.61*clamp(Math.min(s.d-f.start,f.end-s.d)/6,0,1)
    if(s.x*f.choice<edge){s.vx=0;s.x=f.choice*edge}
   }else if(old<f.end&&s.d>=f.end&&f.choice===f.risk){
-   s.score+=80;emit('forkBonus',80)
+   s.score+=160;emit('forkBonus',160)
   }
  }
  const inside=inTunnel(s)
@@ -507,13 +532,14 @@ export function step(s,m,emit=()=>{}){
  s.tunnel=inside
  const nextTunnel=s.tunnels.find(t=>t.end>s.d)
  const distance=nextTunnel?nextTunnel.start-s.d:Infinity
- s.approach=clamp(1-distance/100,0,1)
+ s.approach=clamp(1-distance/178,0,1)
  let pursuit=(2.85+22.7*pace)*(s.rider==='mehrshad'?.97:1)
  if(s.approach>0){
-  const closing=s.gap>4.8?Math.max(7,s.v*.72)*s.approach:0
+  const closing=Math.min(8,Math.max(2,s.v*.39),Math.max(0,s.gap-4.8)*.58)*s.approach
   const pressure=s.tunnel&&s.gap>2.4?.095:0
-  pursuit=Math.max(Math.min(pursuit,15),s.v+closing+pressure)
+  pursuit=s.v+closing+pressure
  }
+ if(s.warning)pursuit=Math.min(pursuit*.83,s.v)
  pursuit=Math.min(s.d<s.repulsedUntil?s.v:39,pursuit)
  if(s.shot>52)pursuit=0
  s.gap=Math.min(s.gap>32?43:32,s.gap+(s.v-pursuit)*dt*(s.v>pursuit?.18:.86))
@@ -529,7 +555,7 @@ export function step(s,m,emit=()=>{}){
  if(dx<=(b[20]?1.26:.40)){s.bullets++;if(s.rider==='qandi')s.hp=Math.min(s.max,s.hp+3);o.hide=true;emit(k,o)}
  }else if(roadside.includes(k)||gateName(k)!=null){
  if(k==='qandi'||k==='mashhadi'){
-  const duration=(b[22]?3:6)
+  const duration=b[22]?3:k==='qandi'?5:6
   s.timerMax[k]=duration
   if(k==='qandi')s.warning=duration
   else s.penalty=duration
@@ -563,6 +589,10 @@ export function step(s,m,emit=()=>{}){
   s.chestHeal=Math.min(5,s.max-s.hp)
   s.hp+=s.chestHeal
   if(s.chestHeal&&s.score<s.nextChest)emit('heal',s.chestHeal)
+ }
+ const perSecond=s.v*(b[12]?2:1)*(s.weather>=2?1.06:1)*(dt*60)
+ if(s.kiaAt!==s.nextChest&&s.score+perSecond>=s.nextChest){
+  s.kiaAt=s.nextChest;emit('kiaSoon')
  }
  if(s.score>=s.nextChest){
   s.nextChest+=1500
