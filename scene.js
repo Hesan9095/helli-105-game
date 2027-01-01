@@ -4,6 +4,11 @@ import {object,encounter,chunk,textures,standby,tuning} from './campus.js'
 import {human,camel} from './models.js'
 import {bikeDistance,pathAt,gateAt,gateName,wideModels,laneWidth,obstacles,high,cast,upgrade,clamp,roadside} from './core.js'
 import {prepare,hash,night,img} from './design.js'
+export function screenPoint(s,x,z,h){
+ const p=new T.Vector3(x+path(s,z),rise(s,z)+h,-z).project(camera)
+ if(p.z>1||p.z< -1)return null
+ return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
+}
 let tracer
 let verifyFrame=true,scene,camera,renderer,road,segments,pet,runner,light,ambient,sun,back,portal,width,height,backdrops,weather=-1,stall,showcase,studio,lid,gear,flakes
 const objects=new Map(),pool={},count=26

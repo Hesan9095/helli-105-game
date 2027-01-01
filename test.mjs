@@ -174,17 +174,17 @@ assert(rates.every((n,i)=>n>0&&(!i||n<rates[i-1])))
 console.log('Card distribution',rates)
 for(const dir of [-1,1]){
  const s=start(fresh(),3721)
- s.items=[];s.bikes=[{d:100,x:5.55*dir,length:150,id:'bike',kind:'goli'}]
+ s.items=[];s.bikes=[{d:100,x:5.55*dir,length:320,id:'bike',kind:'goli'}]
  s.tunnels=[];s.next=s.side=5000;s.v=24;s.d=58;s.x=3.15*dir
  const bike=s.bikes[0]
  let hits=0,looks=0,sprint=0
- for(let i=0;i<1100&&!s.end&&s.bikes.length;i++){
+ for(let i=0;i<1800&&!s.end&&s.bikes.length;i++){
   step(s,1,k=>{if(k==='crash')hits++;if(k==='sprint')sprint=s.d})
   if(bike.look>.9)looks++
   if(hits)s.x=0
  }
  assert(hits===1&&s.hp<100&&looks>0)
- assert(sprint>=250&&sprint<251&&bike.raceDistance>=145&&!s.bikes.length)
+ assert(sprint>=420&&sprint<421&&bike.raceDistance>=145&&!s.bikes.length)
 }
 const tunnel=start(fresh(),975)
 tunnel.items=[];tunnel.next=tunnel.side=5000;tunnel.v=28;tunnel.d=290

@@ -219,7 +219,7 @@ async function leaders(){
 id('board').onclick=leaders
 
 const keyNames=['گاز','ترمز','چپ','راست']
-const keyHelp=()=>cfg.keys.map((k,i)=>keyNames[i]+' '+k.replace(/^Key/, '')).join('  ·  ')+'  ·  چراغ شتر F'
+const keyHelp=()=>cfg.keys.map((k,i)=>keyNames[i]+' «'+k.replace(/^Key/, '')+'»').join('  ·  ')+'  ·  چراغ شتر «F»'
 function settings(tab=0){
  const check=(k,l)=>'<div class="row"><label for="'+k+'">'+l+'</label><input id="'+k+'" type="checkbox" '+(cfg[k]?'checked':'')+'></div>'
  let html=[(mode==='menu'?'<div class="row">حال‌وهوای مدرسه<select id="weatherOpt">'+seasons.map((x,i)=>'<option value="'+i+'" '+(cfg.weather===i?'selected':'')+'>'+x+'</option>').join('')+'</select></div>':'')+'<div class="row">کیفیت تصویر<select id="quality">'+['سبک','متعادل','بالا'].map((l,i)=>'<option value="'+i+'" '+(cfg.quality===i?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+check('motion','حرکت پس‌زمینه')+check('flicker','چشمک مهتابی')+check('shake','لرزش دوربین'),
@@ -290,7 +290,7 @@ async function launch(shopMode,retry=false){
  let v=await api('start');p=upgrade(v.p);selectList(false);token=v.token;s=start(p,v.seed)
  log=[];mask=0;elapsed=stepAt=0;dialogue.reset();hud.classList.remove("danger")
  hide();id('home').hidden=true;art.hidden=false
- flash=until=popUntil=0;lastUI='';locationLabel='';danger=false;id('caption').textContent=id('pop').textContent='';id('damage').style.opacity=0
+ id('markers').replaceChildren();floats=[];labels.clear();flash=until=popUntil=0;lastUI='';locationLabel='';danger=false;id('caption').textContent=id('pop').textContent='';id('damage').style.opacity=0
  touch();updateHUD();id('finale').hidden=true
  drawRun(0,true)
  if(retry)resume(true);else intro()
@@ -412,25 +412,69 @@ async function finish(){
  act({retry:()=>launch(false,true),back:menu})
 }
 function showPop(txt){id('pop').textContent=txt;popUntil=elapsed+1150}
-function event(k,o){
+let floats=[]
+const labels=new Map()
+function marker(text,kind){
+ const el=document.createElement('span')
+ el.className=kind
+ el.textContent=text
+ id('markers').append(el)
+ return el
+}
+function popup(item,text,kind){
+ const bike=item?.kind==='goli'
+ const x=bike?item.bikeX:item?.x??s.x
+ const z=bike?bikeDistance(item,s):0
+ const point=world.screenPoint(s,x,z,item?.kind==='man'?1.95:1.45)
+ if(!point)return
+ const el=marker(text,kind)
+ const offset=point[0]<innerWidth/2?-42:42
+ el.style.left=clamp(point[0]+offset,53,innerWidth-53)+'px'
+ el.style.top=clamp(point[1],105,innerHeight-40)+'px'
+ floats.push({el,time:elapsed})
+}
+function updateMarkers(){
+ floats=floats.filter(({el,time})=>{
+  const age=(elapsed-time)/1120
+  if(age>=1){el.remove();return false}
+  el.style.opacity=clamp((1-age)*2.8,0,1)
+  el.style.transform='translate(-50%,-50%) translateY('+(-72*age)+'px) scale('+(1+.16*Math.sin(Math.min(1,age*3)*Math.PI))+')'
+  return true
+ })
+ const visible=new Set()
+ for(const bike of s.bikes){
+  const z=bikeDistance(bike,s)
+  if(bike.bikeX==null||z>70)continue
+  const pt=world.screenPoint(s,bike.bikeX,z,3.28)
+  if(!pt||pt[0]<0||pt[0]>innerWidth||pt[1]<0||pt[1]>innerHeight)continue
+  visible.add(bike.id)
+  if(!labels.has(bike.id))labels.set(bike.id,marker('گلی','bikeLabel'))
+  const el=labels.get(bike.id)
+  el.style.left=clamp(pt[0],30,innerWidth-30)+'px'
+  el.style.top=Math.max(40,pt[1])+'px'
+  el.style.opacity=clamp((70-z)/26,0,1)
+ }
+ for(const [key,el] of labels)if(!visible.has(key)){el.remove();labels.delete(key)}
+}
+function event(k,o,source){
  dialogue.event(k,s)
- if(k==='near'){showPop('لایی!  '+o+'+');playField('click',.15,1.72)}
+ if(k==='near'){popup(source,'+'+o,'gain');playField('click',.15,1.72)}
  if(k==='hit'){
   playField('fall',.81,.92+Math.random()*.14)
-  showPop('۱۰+')
+  popup(o,'+10','gain')
  }
  if(k==='crash'||k==='wall'){
- playField('bump',.86,.8+Math.random()*.32);showPop(o+'−')
+ playField('bump',.86,.8+Math.random()*.32);popup(source,'−'+o+' ♥','loss')
  id('damage').style.background='radial-gradient(ellipse,transparent 36%,#ee1717ac)'
  flash=elapsed+530
  }
  if(k==='race')showPop('کورس با گلی!')
  if(k==='sprint')showPop('گلی گاز داد!')
  if(k==='shot'){
-  playField(s.tunnel?'tunnel-shot':'revolver',.97)
+  playField(s.tunnel?'tunnel-shot':'revolver',.55)
   showPop('شلیک به بهادر!')
  }
- if(k==='gun'){sound(790,1560,.18,.21);showPop('هفت‌تیر +۱')}
+ if(k==='gun'){sound(790,1560,.18,.21);popup(o,'+1 هفت‌تیر','ammo')}
 
  if(k==='block'||k==='revive')showPop(k==='block'?'سپر فعال شد':'نفس آخر!')
 }
@@ -574,7 +618,7 @@ function frame(t){
  if(!s.end&&!s.cards){updateDJ();dialogue.update(s,audioDelta,mode)}
  if(s.d>stepAt){
  playField('hoof'+(hoof++%3),.24,.87+Math.random()*.21)
- if(cfg.flicker&&Math.floor(s.d/2.42)%16===5&&!([1,4,8].includes(zone(s))))playField('click',.26,.87,true)
+ if(cfg.weather===1&&cfg.flicker&&Math.floor(s.d/2.42)%16===5&&!([1,4,8].includes(zone(s))))playField('click',.26,.87,true)
  stepAt=s.d+2.42
  }
  if(elapsed>until)id('caption').textContent=''
@@ -582,6 +626,7 @@ function frame(t){
  id('damage').style.opacity=Math.max(0,(flash-elapsed)/530)
  updateHUD()
  drawRun(elapsed)
+ updateMarkers()
  if(s.cards)offer()
  if(s.end)losing()
 }

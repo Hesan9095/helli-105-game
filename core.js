@@ -199,13 +199,13 @@ function race(s,o,dt,emit){
   }else{
    const damage=Math.ceil((12+.32*s.v)*(s.hat===18?.95:1)*(1-.07*s.lv[3])*(b[1]?.85:1)*(s.model>=8?.8:1)*(s.rider==='mashhadi'?.8:1))
    s.hp=Math.max(0,s.hp-damage);s.v*=.85;s.cool=b[17]?1.5:.85
-   emit('crash',damage)
+   emit('crash',damage,o)
    if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else s.end='wreck'}
   }
  }
  o.contact=near
  if(o.started&&!o.sprint&&last>0&&o.raceDistance<=0&&b[21]&&s.v>65/3.6&&!near){
-  b[21]=0;s.score+=200;emit('near',200)
+  b[21]=0;s.score+=200;emit('near',200,o)
  }
 }
 export function fill(s){
@@ -218,7 +218,7 @@ export function fill(s){
  add(k,s.side,rand(s)<.5?-5.55:5.55)
  if(k==='red105'){
   const room=s.items.at(-1)
-  s.bikes.push({kind:'goli',x:room.x,d:room.d,id:'bike'+room.id,length:100+((s.route^Math.imul(i,7919))>>>0)%101})
+  s.bikes.push({kind:'goli',x:room.x,d:room.d,id:'bike'+room.id,length:250+((s.route^Math.imul(i,7919))>>>0)%101})
  }
  const left=s.side
  s.side+=i===0?176:8*(22+Math.floor(rand(s)*4))
@@ -388,13 +388,13 @@ export function step(s,m,emit=()=>{}){
  if(dx>=.78&&dx<1.56){let points=(b[11]?60:30)+(s.rider==='moza'?15:0);s.score+=points;s.near++
  if(b[23])s.hp=Math.min(s.max,s.hp+2)
  if(b[25])s.gap=Math.min(43,s.gap+4)
- emit('near',points)}
+ emit('near',points,o)}
  else if(dx<.78){s.score+=10;s.hit++;s.v*=.89;o.struck=s.x>o.x?1:-1;o.hitFrame=s.t;emit('hit',o)}
  }else if(dx<(o.wide?laneWidth/2+.43:obstacles[k])&&!s.cool){
  if(b[8]||s.protection||b[0]){if(!b[8]&&!s.protection)b[0]--;emit('block',o);continue}
  const small=minor.has(k)
  let damage=Math.ceil((small?.32:1)*(s.hat===18?.95:1)*(9+s.v*1.63)*(1-.4*dx/(o.wide?2.03:1.53))*(k==='locker'?1.17:1)*(1-.07*L[3])*(b[1]?.85:1)*(strong?.8:1)*(s.rider==='mashhadi'?.8:1))
- s.hp=Math.max(0,s.hp-damage);s.v*=small?.83:.42;s.gap=Math.max(.2,s.gap-(small?1.5:5.5));s.cool=b[17]?1.5:.45;emit('crash',damage)
+ s.hp=Math.max(0,s.hp-damage);s.v*=small?.83:.42;s.gap=Math.max(.2,s.gap-(small?1.5:5.5));s.cool=b[17]?1.5:.45;emit('crash',damage,o)
  if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else{s.end='wreck';return}}
  }
  }

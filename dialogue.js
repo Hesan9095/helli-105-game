@@ -33,6 +33,7 @@ export class Dialogue {
   this.clip?.pause()
   this.clip=null
   this.current=null
+  this.shotClip=null
   this.held=false
   this.pending=[]
   this.used=new Set()
@@ -73,9 +74,16 @@ export class Dialogue {
    const source=s.bikes.find(o=>o.started&&!o.sprint)
    if(source)this.queue('goli',[1,4],3,1400,{event:'goli',source})
   }
+  if(k==='aim'){
+   this.shotClip=new Audio('audio/dialogue/tagh1.mp3')
+   this.shotClip.preload='auto'
+  }
   if(k==='shot'){
-   this.pending=this.pending.filter(l=>!['gun','chase','glance','riding'].includes(l.event))
-   this.queue('rasooli',[38,26,27,3,32],5.5,1900,{event:'shot',after:this.time+230})
+   this.clip?.pause()
+   this.clip=this.current=null
+   this.pending=[]
+   this.duck(false)
+   this.play({event:'riderShot',k:'rasool',speaker:s.rider,options:[10]},s)
   }
   if(k==='gun'&&s.bullets<7&&this.time>=this.nextGun&&!this.approaching(s,3.2)){
    this.rider('gun',s)
@@ -194,12 +202,13 @@ export class Dialogue {
   this.remember(this.history)
   const label=station?'رادیو · بهادر':k==='friend'?'دوست مهرشاد':k==='rasooli'?'بهادر':names[speaker||k]
   const words=lines[k][i]
-  this.caption(this.config.sub?label+': '+words:'')
+  this.caption(this.config.sub?label+': «'+words+'»':'')
   line.until=this.time+clamp(850+words.length*67,1750,5200)
   // The same character can speak in two roles. Never play their roadside line as a rider reaction.
-  const file=speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
+  const file=line.event==='riderShot'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
   if(!recordings.has(file))return
-  const clip=this.clip=new Audio('audio/dialogue/'+file+'.mp3')
+  const clip=this.clip=(file==='tagh1'&&this.shotClip)||new Audio('audio/dialogue/'+file+'.mp3')
+  if(file==='tagh1')this.shotClip=null
   line.until=this.time+15000
   clip.onended=()=>this.finish(line)
   clip.onerror=()=>{
@@ -231,6 +240,9 @@ export class Dialogue {
   this.caption('')
   this.duck(false)
   this.free=this.time+320
+  if(line.event==='riderShot'&&!this.pending.some(q=>q.priority>=6)){
+   this.queue('rasooli',[38,26,27,3,32],5.5,1900,{event:'shot',after:this.free})
+  }
   // Brief player reactions share the playback lock but do not starve passing NPCs.
   if(!['impact','danger','gun','reward'].includes(line.event)){
    this.ordinary=this.time+interval(5000,10000)

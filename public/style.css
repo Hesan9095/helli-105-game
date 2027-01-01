@@ -497,7 +497,7 @@ body:is([data-mode=play],[data-mode=paused],[data-mode=count]) #radio{left:calc(
 
 /* Live effects and the pause inventory */
 #hud #active{
- display:grid;direction:rtl;width:clamp(192px,18vw,290px);gap:5px;
+ display:grid;direction:rtl;width:clamp(168px,15.5vw,250px);gap:5px;
  top:calc(4% + 59px);left:2.6%;max-height:57vh;align-content:start
 }
 #hud #active .buff,#pauseEffects .buff{
@@ -511,44 +511,46 @@ body:is([data-mode=play],[data-mode=paused],[data-mode=count]) #radio{left:calc(
 .buff small{display:block;color:#f2f3f5;font-size:.82em}
 .buff strong{font-size:.86em;white-space:nowrap}
 #pauseEffects,#songs{display:none}
-#overlay.pausedPanel{grid-template-columns:minmax(245px,32%) 1fr;align-items:center;padding:3vh 3vw;gap:2vw}
-#overlay.pausedPanel article{grid-area:1/2;max-height:calc(94dvh - 162px);margin-bottom:140px;width:min(440px,96%)}
-.pausedPanel #pauseEffects{display:grid;gap:8px;align-self:start;grid-area:1/1;max-height:93dvh;overflow:auto;width:100%;border:1px solid #ffdfaa47;border-radius:16px;padding:15px;background:#0b121ae8;scrollbar-width:thin}
+#overlay.pausedPanel{display:grid;place-items:center;padding:0}
+#overlay.pausedPanel article{margin:0;max-height:92dvh;width:min(410px,44vw)}
+.pausedPanel #pauseEffects{display:grid;gap:8px;position:absolute;right:2vw;top:3dvh;max-height:93dvh;overflow:auto;width:min(25vw,330px);border:1px solid #ffdfaa47;border-radius:16px;padding:15px;background:#0b121ae8;scrollbar-width:thin}
 #pauseEffects h3{color:#ffdb99;font-size:20px}
 #pauseEffects .buff{font-size:18px;line-height:1.55}
 #pauseEffects .buff small{font-size:14px}
 body[data-mode=paused] #radio{display:none!important}
 body:has(#overlay.pausedPanel) #radio{
- display:flex!important;top:auto;bottom:3dvh;right:auto;left:34%;transform:translateX(-50%);
- width:min(430px,56vw);padding:10px 16px;background:#121b24fa;z-index:9
+ display:flex!important;top:auto;bottom:3dvh;right:auto;left:2vw;
+ width:clamp(218px,21vw,306px);padding:10px 12px;background:#0a0f14d9;z-index:9
 }
-body:has(#overlay.pausedPanel) #radio #controls{display:block}
-body:has(#overlay.pausedPanel) #station,body:has(#overlay.pausedPanel) #showradio{display:none}
-body:has(#overlay.pausedPanel) #songs{display:block;width:100%;direction:rtl;padding:5px 10px;color:#ffe0a0;font-size:15px}
+body:has(#overlay.pausedPanel) #radio:not(.expanded){width:auto;padding:4px}
+body:has(#overlay.pausedPanel) #radio.expanded #controls{display:block;position:relative}
+body:has(#overlay.pausedPanel) #station:after{content:'⌄';color:#ffdb99}
+body:has(#overlay.pausedPanel) #songs{display:block;position:absolute;inset:0 0 auto;width:100%;height:25px;opacity:0;cursor:pointer}
+body:has(#overlay.pausedPanel) #controls:has(#songs:focus-visible) #station{outline:2px solid #ffdb99}
 #track{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #station small{flex:none}
 @media(max-height:740px),(max-width:850px){
- #hud #active{gap:3px;width:clamp(145px,22vw,211px)}
+ #hud #active{gap:3px;width:clamp(138px,19vw,185px)}
  #hud #active .buff{font-size:14px;gap:4px;padding:3px 6px;line-height:1.25}
  #hud #active .buff svg{width:16px;height:16px}
 }
 @media(max-aspect-ratio:1/1){
- #hud #active{width:36vw;left:2%;top:18vh}
+ #hud #active{width:32vw;left:2%;top:18vh}
  #hud #active .buff{font-size:13px;display:grid;grid-template-columns:1fr auto;gap:1px;padding:4px}
  #hud #active .buff svg{display:none}
- #overlay.pausedPanel{display:flex;flex-direction:column;gap:9px;padding:2vh 4vw}
- .pausedPanel #pauseEffects{order:-1;max-height:31vh;min-height:70px;padding:9px}
- #overlay.pausedPanel article{margin:0;max-height:calc(63dvh - 153px);padding:14px}
- body:has(#overlay.pausedPanel) #radio{width:92%;left:50%;bottom:2dvh}
+
+ .pausedPanel #pauseEffects{width:min(84vw,330px);max-height:22dvh;top:2dvh;padding:9px}
+ #overlay.pausedPanel article{width:min(410px,92vw);max-height:48dvh;padding:14px}
+ body:has(#overlay.pausedPanel) #radio{width:min(286px,94vw);bottom:2dvh;max-height:22dvh;overflow:auto}
  #overlay.pausedPanel .bar{margin-bottom:7px}
  #overlay.pausedPanel .flow{gap:6px}
  #overlay.pausedPanel .flow button{min-height:37px;padding:5px}
 }
 @media(max-height:540px) and (min-aspect-ratio:1/1){
- #hud #active{grid-template-columns:repeat(2,minmax(0,1fr));width:31vw;top:18vh}
+ #hud #active{grid-template-columns:repeat(2,minmax(0,1fr));width:28vw;top:18vh}
  #hud #active .buff{display:block;font-size:11px;padding:2px 4px}
  #hud #active .buff svg{display:none}
- #overlay.pausedPanel article{max-height:calc(94dvh - 112px);margin-bottom:110px;padding:8px 14px}
+ #overlay.pausedPanel article{max-height:94dvh;padding:8px 14px}
  #overlay.pausedPanel .flow{gap:4px}
  #overlay.pausedPanel .flow>button{min-height:28px;padding:4px}
  #overlay.pausedPanel .bar{margin:0 0 4px}
@@ -568,4 +570,20 @@ body:has(#overlay.pausedPanel) #songs{display:block;width:100%;direction:rtl;pad
  :is(.boardrows,#ranking)::-webkit-scrollbar-track{border-radius:8px;background:#050d1699;box-shadow:inset 0 0 0 1px #eed29a26}
  :is(.boardrows,#ranking)::-webkit-scrollbar-thumb{border-radius:8px;border:1px solid #473520;background:linear-gradient(#946438,#f9deb0 46%,#ffe9bd 52%,#af773c)}
  :is(.boardrows,#ranking)::-webkit-scrollbar-thumb:hover{background:#ffe1a3}
+}
+#markers{inset:0;pointer-events:none;overflow:hidden}
+#markers span{position:absolute;white-space:nowrap;direction:ltr;font:900 clamp(21px,2.7vh,32px) V;text-shadow:0 2px 4px #000,0 0 9px #000;-webkit-text-stroke:3px #13161e;paint-order:stroke fill}
+#markers .gain{color:#60ffaf}
+#markers .loss{color:#ff6069}
+#markers .ammo{color:#ffdf54}
+#markers .bikeLabel{transform:translate(-50%,-100%);font-size:clamp(15px,2vh,22px);padding:1px 13px;background:#101521de;border-radius:14px;border:1px solid #ffc56c;color:#ffda85}
+#markers .bikeLabel:after{content:'';position:absolute;left:50%;top:100%;margin-left:-5px;border:5px solid transparent;border-top-color:#ffc56c}
+@media(min-aspect-ratio:1/1) and (max-width:870px){
+ #overlay.pausedPanel article{width:40vw;padding:8px}
+ body:has(#overlay.pausedPanel) #radio.expanded{width:27vw;padding:4px}
+ body:has(#overlay.pausedPanel) #radio input{min-width:0}
+ body:has(#overlay.pausedPanel) #station small{display:none}
+ body:has(#overlay.pausedPanel) #radio button{padding:2px}
+ body:has(#overlay.pausedPanel) #radio #localMusic{font-size:11px;white-space:normal}
+ #pauseEffects .buff{font-size:13px;display:block;padding:4px}
 }
