@@ -149,7 +149,7 @@ export function equipment(p,weather){
 export function start(p,seed,weather=0){
  upgrade(p)
  const rider=cast[p.equip[4]-19][0],gear=equipment(p,weather),hp=gear.hp
- let s={weather,gear,stored:[null,null],rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1000,
+ let s={weather,gear,stored:[null,null],rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1500,nextHeal:1000,
  beam:0,lightOut:0,shots:0,repulsedUntil:0,forks:[],runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:3.2,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
  fill(s);return s
 }
@@ -177,7 +177,7 @@ export const gateAt=(s,d)=>s.items.find(o=>gateName(o.kind)!=null&&Math.abs(o.d-
 export const roadside=['abbas','abtin','rahim','moza','khadem','mehrshad','goli']
 export function classroomAt(s,n){
  const d=n*8
- if(n<0||n%9!==2||inTunnel(s,d)||gateAt(s,d))return null
+ if(n<0||n%9!==2||s.forks.some(f=>d>=f.start&&d<f.end)||inTunnel(s,d)||gateAt(s,d))return null
  if(s.encounters.some(o=>Math.abs(o.d-d)<=12))return null
  if(s.items.some(o=>gateName(o.kind)!=null&&Math.abs(o.d-d)<24))return null
  const idx=Math.abs(Math.floor(n/9)+s.route)%19
@@ -254,7 +254,7 @@ function race(s,o,dt,emit){
  },Infinity)
  const split=s.forks.find(f=>s.d>=f.start-38&&s.d<f.end+20)
  const yieldAmount=split?clamp(Math.min(s.d-split.start+38,split.end+20-s.d)/12,0,1):clamp((14-clearance)/9,0,1)
- o.bikeX=side*Math.max(Math.abs(o.bikeX),3+2.06*yieldAmount)
+ o.bikeX=side*Math.max(Math.abs(o.bikeX),3+(split?4.1:2.06)*yieldAmount)
  const near=Math.abs(o.raceDistance)<2.15&&Math.abs(o.bikeX-s.x)<1.06
  if(near&&!o.contact&&!s.cool){
   if(b[8]||s.protection){
@@ -290,11 +290,16 @@ export function fill(s){
   s.tunnels.push({start,end})
   s.side=end+52
  }else {
-  placeEncounter(s,left,s.side,i)
-  if(i%4===0){
+  if(i%4===0&&k!=='red105'){
    const risk=((s.route>>>((i/4)%31))&1)?1:-1
-   s.forks.push({start:left+49,end:left+133,risk})
-  }
+   const start=left+76,end=start+320
+   s.forks.push({start,end,risk})
+   for(const bike of s.bikes){
+    if(!bike.sprint&&bike.d+bike.length>start-54)bike.length=Math.max(140,start-bike.d-54)
+   }
+   placeEncounter(s,left,start,i)
+   s.side=end+52
+  }else placeEncounter(s,left,s.side,i)
  }
  }
  while(s.next<s.d+240){
@@ -302,11 +307,22 @@ export function fill(s){
  const fork=s.forks.find(f=>d>=f.start-24&&d<f.end+25)
  if(fork){
   const {start,risk,end}=fork
-  // Keep an open shoulder in each half and time to cross back after the merge.
+  // Both carriageways have two 3.15 m lanes. Switch the clear lane only after
+  // giving even the slowest steering setup time to move at maximum speed.
   const safe=1-risk
-  add('bin',start+19,3.78*risk,{fork:true,angle:0,safe})
-  add('phone',start+48,1.35*risk,{fork:true,angle:0,safe})
-  add('gun',start+69,3.2*risk,{fork:true,safe})
+  const kinds=['bin','desk','tires','barrier','bench','roadblock','cart','crates','locker','speaker','server','drums']
+  const first=(s.route>>>4)&1,shift=(s.route+start)%kinds.length
+  for(let n=0;n<12;n++){
+   const outside=(first+n+Math.floor(n/4))%2
+   const x=risk*(outside?4.72:1.58),d=start+30+23*n
+   const kind=kinds[(n+shift)%kinds.length]
+   const props={fork:true,angle:0,safe,branch:risk,wide:!!wideModels[kind]}
+   add(kind,d,x,props)
+   if(n===2||n===6||n===10)add('gun',d+1.3,risk*(outside?1.58:4.72),{fork:true,safe,branch:risk})
+  }
+  for(const [j,k] of ['papers','trash','files'].entries()){
+   add(k,start+76+83*j,-risk*(j===1?4.72:1.58),{fork:true,angle:0,safe,branch:-risk})
+  }
   s.safe=1;s.next=end+25
   continue
  }
@@ -361,11 +377,10 @@ function drawPerk(s,choices){
 function pool(s){
  return perks.map((_,i)=>i).filter(i=>{
  if(!tier(i))return false
- if(i===26&&!s.warning&&!s.penalty&&s.hp===s.max)return false
+ if(s.hp>=s.max&&[2,3,4,14,19,23,26].includes(i))return false
  if(i===3&&s.max>=s.baseHP+80)return false
  if(s.powers[i]&&!(i in extended)&&!(i===3&&s.max<s.baseHP+80))return false
  if(s.stored.includes(i))return false
- if(i===2&&s.hp===s.max)return false
  return true
  })
 }
@@ -461,23 +476,26 @@ export function step(s,m,emit=()=>{}){
  if(!freeSteer&&!steer&&!s.edge)s.vx=0
  const bendDrift=freeSteer ? .76*(bend(s.d,s.route)-bend(old,s.route))*0.36 : 0
  const nx=s.x+s.vx*dt-bendDrift
- s.x=clamp(nx,-bound,bound)
- if(Math.abs(nx)>bound){
+ const split=s.forks.find(f=>s.d>=f.start&&s.d<f.end)
+ const limit=bound+(split?1.52*clamp((split.end-s.d)/16,0,1):0)
+ s.x=clamp(nx,-limit,limit)
+ // The narrowing shoulder at the merge isn't a player collision.
+ if(Math.abs(nx)>limit&&Math.sign(nx)*(s.vx*dt-bendDrift)>0){
  const sign=Math.sign(nx)
  if(s.edge!==sign){
- s.vx=freeSteer?0:-sign*5;s.edge=sign;s.x=sign*(freeSteer?bound:bound-.055)
+ s.vx=freeSteer?0:-sign*5;s.edge=sign;s.x=sign*(freeSteer?limit:limit-.055)
  if(!b[8]&&!s.protection&&!s.cool){
  const loss=Math.min(s.hp,s.feet===14?1:3);s.hp=Math.max(0,s.hp-loss);emit('wall',loss)
  if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else{s.end='wreck';return}}
  }
  }
- }else if(Math.abs(s.x)<bound-.38||(!freeSteer&&steer*s.edge<=0))s.edge=0
+ }else if(Math.abs(s.x)<limit-.38||(!freeSteer&&steer*s.edge<=0))s.edge=0
  s.score+=move*(b[12]?2:1)*(s.weather===2||s.weather===3?1.06:1)
  s.mask=m
  for(const f of s.forks){
   if(s.d>=f.start&&s.d<f.end){
    f.choice??=Math.abs(s.x)<.25?-f.risk:Math.sign(s.x)
-   const edge=.98*clamp(Math.min(s.d-f.start,f.end-s.d)/6,0,1)
+   const edge=.61*clamp(Math.min(s.d-f.start,f.end-s.d)/6,0,1)
    if(s.x*f.choice<edge){s.vx=0;s.x=f.choice*edge}
   }else if(old<f.end&&s.d>=f.end&&f.choice===f.risk){
    s.score+=80;emit('forkBonus',80)
@@ -505,6 +523,7 @@ export function step(s,m,emit=()=>{}){
  for(let o of s.items){
  if(o.done||o.d<old||o.d>s.d)continue
  o.done=true
+ if(o.branch&&split?.choice!==o.branch)continue
  let dx=Math.abs(o.x-s.x),k=o.kind
  if(k==='gun'){
  if(dx<=(b[20]?1.26:.40)){s.bullets++;if(s.rider==='qandi')s.hp=Math.min(s.max,s.hp+3);o.hide=true;emit(k,o)}
@@ -538,10 +557,15 @@ export function step(s,m,emit=()=>{}){
   s.shotSide=s.x>0?1:-1
   emit('aim')
  }
- if(s.score>=s.nextChest){
-  s.nextChest+=1000
+ s.chestHeal=0
+ if(s.score>=s.nextHeal){
+  s.nextHeal+=1000
   s.chestHeal=Math.min(5,s.max-s.hp)
   s.hp+=s.chestHeal
+  if(s.chestHeal&&s.score<s.nextChest)emit('heal',s.chestHeal)
+ }
+ if(s.score>=s.nextChest){
+  s.nextChest+=1500
   const choices=pool(s)
   s.cards=Array.from({length:3},()=>drawPerk(s,choices))
  }

@@ -27,11 +27,11 @@ for(let i=0;i<2;i++){
  const o=rows[0],r=rows.filter(a=>a.d===o.d)
  const goal=o.safe!=null?lane(o.safe):o.kind==='gun'?o.x:[lane(0),lane(1),lane(2)].filter(x=>r.every(v=>v.x!==x)).sort((a,b)=>Math.abs(a-s.x)-Math.abs(b-s.x))[0]
  let x=goal-s.x
- m=(s.d>3200?2:1)|(Math.abs(x)<.08?0:x>0?8:4)
+ m=(s.d>4650?2:1)|(Math.abs(x)<.08?0:x>0?8:4)
  if(s.mask!==m)log.push([s.t,m]);step(s,m)
  if(s.cards){log.push([s.t,32]);console.log('chest',s.d.toFixed(),s.cards);choose(s,0);assert(active(s).length<=5)}
  }
- assert(s.end);assert(s.d>2300);assert(log.filter(a=>a[1]>=32).length>=3);log.push([s.t,0]);db.exec('UPDATE players SET started=0')
+ assert(s.end);assert(s.d>4400);assert(log.filter(a=>a[1]>=32).length>=3);log.push([s.t,0]);db.exec('UPDATE players SET started=0')
  console.log('ending',s.end,s.t,s.d,s.score)
  if(!i){
   for(const [nick,points,guest] of [['first',1,0],['second',1000,0],['tied',Math.floor(s.score),0],['visitor',2,1]]){
@@ -78,7 +78,7 @@ for(const dx of [.37,.43]){
 }
 for(let i=0;i<100;i++){
  let s=start(fresh(),i);s.powers[1]=s.powers[3]=s.powers[7]=s.powers[9]=s.powers[10]=-1
- s.score=999.99
+ s.score=1499.99
  step(s,0);assert.equal(new Set(s.cards).size,3)
  choose(s,i%3);assert.equal(active(s).length,5)
 }
@@ -90,7 +90,7 @@ for(const i of [3,1,7,9,10,22,26]){
 }
 assert.equal(rewards.max,100)
 assert.equal(rewards.powers[26],0)
-for(let threshold=1000;threshold<=5000;threshold+=1000){
+for(let threshold=1500;threshold<=7500;threshold+=1500){
  rewards.score=threshold-.01
  step(rewards,1)
  assert.equal(rewards.cards.length,3)
@@ -123,11 +123,13 @@ assert.equal(edge.x,x)
 const orders=new Set()
 for(let i=0;i<100;i++){
  const p=start(fresh(),i*5217039),rooms=new Map()
- assert(p.items.some(o=>o.kind==='abtin'&&o.d>150))
- for(let n=0;n<40;n++){
+ let abtin=false
+ for(let n=0;n<75;n++){
   p.d=n*48;fill(p)
+  abtin ||= p.items.some(o=>o.kind==='abtin'&&o.d>p.forks[0]?.end)
   for(let o of p.items)if(gateName(o.kind)!=null)rooms.set(o.d,o.kind)
  }
+ assert(abtin)
  const first=[...rooms.values()].slice(0,3)
  orders.add(first.join())
  assert.deepEqual(first.sort(),['mashhadi','qandi','red105'])
@@ -164,8 +166,8 @@ for(let seed=0;seed<125;seed++){
  }
  let end=-100,previous=1,lastNPC=-500,lastWalker=-500
  for(let o of [...items.values()].sort((a,b)=>a.d-b.d)){
+ if(o.fork){assert(o.safe===0||o.safe===2);assert.equal(Math.sign(o.x),o.branch);previous=1;end=o.d;continue}
  if(Math.abs(o.x)>4){assert(o.d-lastNPC>=176);lastNPC=o.d;continue}
- if(o.fork){assert(o.safe===0||o.safe===2);assert(o.x*lane(o.safe)<0);previous=1;end=o.d;continue}
  if(o.kind==='gun'){assert.equal(o.x,lane(previous));continue}
  if(o.kind==='man'){assert(o.d-lastWalker>=84);lastWalker=o.d}
  allKinds.add(o.kind)
@@ -183,8 +185,10 @@ const {tier,tiers}=await import('./core.js')
 const rates=[0,0,0,0]
 for(let i=0;i<2500;i++){
  const s=start(fresh(),i*1091)
- s.score=1000
+ s.score=1500
+ s.warning=4
  step(s,1)
+ assert(s.cards.every(i=>![2,3,4,14,19,23,26].includes(i)))
  assert.equal(new Set(s.cards).size,3)
  for(const card of s.cards)rates[tiers.indexOf(tier(card))]++
 }
@@ -193,7 +197,7 @@ console.log('Card distribution',rates)
 for(const dir of [-1,1]){
  const s=start(fresh(),3721)
  s.items=[];s.bikes=[{d:100,x:5.55*dir,length:320,id:'bike',kind:'goli'}]
- s.tunnels=[];s.next=s.side=5000;s.v=24;s.d=58;s.x=3.15*dir
+ s.forks=[];s.tunnels=[];s.next=s.side=5000;s.v=24;s.d=58;s.x=3.15*dir
  const bike=s.bikes[0]
  let hits=0,looks=0,sprint=0
  for(let i=0;i<1800&&!s.end&&s.bikes.length;i++){
@@ -223,6 +227,7 @@ capped.gap=43
 for(let tick=0;tick<360;tick++)step(capped,1)
 assert.equal(capped.v,32)
 const tunnel=start(fresh(),975)
+tunnel.d=340;fill(tunnel)
 const passage=tunnel.tunnels[0]
 const {tunnelShade}=await import('./core.js')
 let shade=0
@@ -236,15 +241,15 @@ assert.equal(shade,1)
 assert(passage.end-passage.start>=240&&passage.end-passage.start<=320)
 const approach=start(fresh(),975)
 approach.d=passage.start-100
-approach.v=22
+fill(approach);approach.v=22
 approach.items=[]
 approach.next=approach.side=2000
 while(approach.d<passage.start&&!approach.end)step(approach,1)
 assert(approach.runnerGap<20&&approach.gap>0)
 while(approach.d<passage.end&&!approach.end)step(approach,1)
 assert(!approach.end)
-tunnel.items=[];tunnel.next=tunnel.side=5000;tunnel.v=28;tunnel.d=290
-while(tunnel.d<339&&!tunnel.end)step(tunnel,1)
+tunnel.items=[];tunnel.next=tunnel.side=5000;tunnel.v=28;tunnel.d=passage.start-80
+while(tunnel.d<passage.start+45&&!tunnel.end)step(tunnel,1)
 assert(tunnel.tunnel&&tunnel.gap<20&&tunnel.gap>0)
 console.log('PASS: race on both sides, damage, shoulder checks, sprint, cleanup, tunnel pursuit')
 
@@ -270,6 +275,7 @@ timed.hp=91
 timed.score=999.99
 step(timed,1)
 assert.equal(timed.hp,96)
+assert(!timed.cards)
 for(const i of [0,8,12]){
  timed.cards=[i,1,2];choose(timed,0)
 }
@@ -316,12 +322,34 @@ for(let i=0;i<59;i++)step(testTube,1)
 assert.equal(testTube.beam,2)
 step(testTube,1)
 assert.equal(testTube.beam,0)
-for(const sign of [-1,1]){
- const run=start(fresh(),2,3),first=run.forks[0]
- Object.assign(run,{d:first.start-1,x:sign*first.risk*2.1,v:18})
+for(const seed of [1,2,39,40,63,128])for(const sign of [-1,1]){
+ const run=start(fresh(),seed,3),first=run.forks[0]
+ Object.assign(run,{d:first.start-1,x:sign*first.risk*3.15,v:18})
  let reward=0
- while(run.d<first.end&&!run.end)step(run,1,(k,n)=>{if(k==='forkBonus')reward+=n})
+ const items=run.items.filter(o=>o.fork&&o.branch===sign*first.risk)
+ assert.equal(items.filter(o=>o.kind!=='gun').length,sign===1?12:3)
+ assert.equal(first.end-first.start,320)
+ while(run.d<first.end&&!run.end){
+  const next=items.find(o=>o.d>run.d)
+  const goal=sign*first.risk*(!next?3.15:next.kind==='gun'?Math.abs(next.x):Math.abs(next.x)>3?1.58:4.72)
+  step(run,1|(Math.abs(goal-run.x)<.09?0:run.x<goal?8:4),(k,n)=>{if(k==='forkBonus')reward+=n})
+ }
+ assert.equal(run.hp,100)
+ assert.equal(run.bullets,sign===1?3:0)
  assert.equal(reward,sign===1?80:0)
- if(sign===-1)assert.equal(run.hp,100)
+}
+for(const seed of [11,27,70]){
+ const run=start(fresh(),seed,3)
+ run.items=[];run.next=run.side=9000
+ run.hp=92;run.score=999.99
+ step(run,1);assert.equal(run.hp,97);assert(!run.cards)
+ run.score=1499.99;step(run,1)
+ assert.equal(run.hp,97);assert(run.cards);assert.equal(run.chestHeal,0)
+ choose(run,0)
+ run.hp=run.max-10;run.score=1999.99;step(run,1)
+ assert.equal(run.hp,run.max-5);assert(!run.cards)
+ run.score=2999.99;step(run,1)
+ assert.equal(run.hp,run.max);assert.equal(run.chestHeal,5)
+ assert(run.cards.every(i=>![2,3,4,14,19,23,26].includes(i)))
 }
 console.log('PASS: record names, profile migration, tier costs, tunnel suppression, lamp delay and fork rewards')

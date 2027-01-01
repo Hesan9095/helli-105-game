@@ -122,7 +122,7 @@ function classroom(g){
  return (idx,z)=>{back.material=wallMats[z*2+1];board.material=labels[idx];lesson.visible=idx<15;if(lesson.visible)lesson.material=lessons[idx];damage.visible=idx===4;wash.visible=idx===19;school.visible=idx<15&&idx!==4;office.visible=idx>=15&&idx!==19}
 }
 // The dune profile repeats on the same 26-tile cycle as the road mesh.
-function desertTile(g,i){
+export function desertTile(g,i){
  const dunes=group(g),oasis=group(g)
  for(const side of [-1,1]){
   const ridge=skinGeom(5,22,(u,v)=>{

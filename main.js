@@ -288,18 +288,20 @@ function guide(){
  folio('راهنمای فرار',[
   ['Footprints','فرار از بهادر','گاز رو نگه دار و از بین مانع‌ها رد شو. رد شدن از نزدیک رهگذرها امتیاز لایی می‌ده. اگه بهادر بهت برسه یا جونت تموم بشه، بازی تمومه.'],
   ['MoveHorizontal','کنترل شتر',mobileControls?'پدال‌ها سمت راستن. توی تنظیمات، فرمان دکمه‌ای یا کشیدن روی صفحه رو انتخاب کن. با رها کردن فرمان، تو همون مسیر ادامه می‌دی.':keyHelp()+'  ·  توقف «Esc»'],
-  ['MoveHorizontal','دوراهی','قبل از جزیرهٔ وسط جاده سمتت رو انتخاب کن. مسیر سبز امن‌تره. توی مسیر نارنجی یه هفت‌تیر هست و در پایانش ۸۰ امتیاز می‌گیری.'],
+  ['MoveHorizontal','دوراهی','برای راه آسون‌تر تابلوی سبز زیرگذر رو دنبال کن. روی پل دولاینه ۱۲ مانع و ۳ هفت‌تیر هست و آخرش ۸۰ امتیاز می‌گیری.'],
   ['Flashlight','تونل تاریک','با دیدن هشدار نارنجی، '+(mobileControls?'دکمهٔ چراغ':'کلید F')+' رو بزن. برای نور بالا دوباره بزن. بار سوم یا یک ثانیه بعد از خروج چراغ خاموش می‌شه.'],
   ['Wind','برف و کویر','سقف سرعت ۸٪ کمتر و امتیاز مسافت ۶٪ بیشتره. کلاه در برف و تاج در کویر افت سرعت رو کمتر می‌کنن.'],
   ['Sparkles','قابلیت‌های ذخیره‌شده',mobileControls?'برای فعال کردن فولاد یا رکوردشکن روی دکمهٔ خودش بالا سمت چپ بزن.':'اولین قابلیت ویژه رو با R و دومی رو با T فعال کن. کلید هر قابلیت کنارش نوشته شده.'],
   ['Target','هفت‌تیر',(mobileControls?'':'روی نقشه سفید تویی، بنفش بهادره، قرمز مانعه و زرد هفت‌تیره. ')+'با جمع کردن ۷ هفت‌تیر، سوار برمی‌گرده و به بهادر شلیک می‌کنه.'],
-  ['Gift','صندوق کیا','هر ۱۰۰۰ امتیاز یه صندوق و تا ۵ جان می‌گیری. تا ۵ توانایی هم‌زمان داری. بعدش یا یکی رو ارتقا می‌دی یا توانایی تازه جای قدیمی‌ترین رو می‌گیره. با مسافت و امتیاز اضافه هم پول می‌گیری.']
+  ['Gift','صندوق کیا','هر ۱۵۰۰ امتیاز یه صندوق می‌گیری. هر ۱۰۰۰ امتیاز هم تا ۵ جان برمی‌گرده. تا ۵ توانایی هم‌زمان داری. بعدش یا یکی رو ارتقا می‌دی یا توانایی تازه جای قدیمی‌ترین رو می‌گیره. با مسافت و امتیاز اضافه هم پول می‌گیری.']
  ])
 }
 function changes(){
- folio('تغییرات نسخهٔ ۱.۱۷',[
+ folio('تغییرات نسخهٔ ۱.۱۸',[
+  ['MoveHorizontal','پل یا زیرگذر؟','دو مسیر ۳۲۰ متری در دو ارتفاع متفاوت. روی پل از ۱۲ مانع رد شو، ۳ هفت‌تیر بردار و ۸۰ امتیاز بگیر.'],
+  ['Gift','صندوق کیا','هر ۱۵۰۰ امتیاز یک صندوق. وقتی جانت کامله، کارت‌های مربوط به جان نمایش داده نمی‌شن.'],
+  ['Footprints','صدای برخورد و تعقیب','صدای برخورد عوض شده. صدای قدم‌ها از فاصلهٔ ۶ متری افت می‌کنه و هشدار نزدیک شدن بهادر فقط زیر ۷ متر ظاهر می‌شه.'],
   ['Wind','شروع در کویر','با گلی از کویر شروع کن. گردوخاک کویر، رد سم در برف و خاموشی مهتابی‌ها رو توی مسیر ببین.'],
-  ['MoveHorizontal','دوراهی','مسیر سبز آسون‌تره. مسیر نارنجی مانع، یه هفت‌تیر و ۸۰ امتیاز اضافه داره.'],
   ['Footprints','تعقیب بهادر','فاصله فقط زیر ۱۰ متر نمایش داده می‌شه. اگه توی تونل شلیک کنی، بهادر تا خروج عقب می‌مونه. صدا و لرزش تعقیب رو توی تنظیمات تغییر بده.'],
   ['Gift','ویس‌های کیا و گلی','کیا موقع باز کردن صندوق حرف می‌زنه و گلی به شلیک، اخطار و نزدیک شدن بهادر واکنش نشون می‌ده.'],
   ['Warehouse','پیش‌نمایش ارتقا','قبل از خرید، تغییر عددی تجهیزات و درصد هر ارتقا رو ببین.'],
@@ -581,10 +583,11 @@ function updateMarkers(){
 function event(k,o,source){
  dialogue.event(k,s)
  if(k==='beamOff')updateBeam()
+ if(k==='heal')popup({x:s.x},'+'+o+' ♥','gain','هزار امتیاز!')
  if(k==='forkBonus')popup({x:s.x},'+'+o,'gain','مسیر سخت رو تموم کردی!')
  if(k==='near'){popup(source,'+'+o,'gain','لایی کشیدی!');playField('click',.15,1.72)}
  if(k==='hit'){
-  playField('fall',.81,.92+Math.random()*.14)
+  playField('fall',speaking?.61:.91,.94+Math.random()*.11)
   popup(o,'+10','gain','یکی رو ناکار کردی!')
  }
  if(k==='crash'||k==='wall'){
@@ -661,7 +664,7 @@ function chaseSound(t){
  if(!cfg.pursuitFX||s.runnerGap>=10)return
  const strength=clamp(1-s.runnerGap/10,0,1)
  if(t>=strideAt){
-  playField('stride',.54*strength,.9+Math.random()*.19)
+  playField('stride',.54*strength*clamp(1-(s.runnerGap-5.5)*.2,.2,1),.9+Math.random()*.19)
   strideAt=t+clamp(345-s.v*6,158,309)
  }
  if(t>=breathAt){
@@ -677,8 +680,8 @@ function updateHUD(){
  $('#speed i').style.transform='rotate('+(-135+270*clamp(kmh/160,0,1))+'deg)'
  if(!mobileControls)miniMap()
  tunnelHint()
- const junction=s.forks.find(f=>s.d>=f.start-50&&s.d<f.start)
- const label=junction?(junction.risk>0?'راست • پاداش بیشتر | چپ • آسان':'راست • آسان | چپ • پاداش بیشتر'):s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
+ const junction=s.forks.find(f=>s.d>=f.start-55&&s.d<f.end)
+ const label=junction?(s.d<junction.start?'':junction.risk===junction.choice?'پل حلی':'زیرگذر حلی'):s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
  if(mode==='play'&&locationLabel!==label){
   locationLabel=label
   id('place').textContent=label
@@ -700,7 +703,7 @@ function updateHUD(){
  id('pursuit').hidden=s.runnerGap>=10
  id('pursuit').innerHTML=icon('Footprints')+'<span>بهادر · '+(Math.max(1,Math.floor(s.runnerGap*10))/10).toFixed(1)+' متر</span><meter aria-label="فاصله از رسولی" min="0" max="10" value="'+clamp(s.runnerGap,0,10)+'"></meter>'
  if(s.runnerGap<7&&!danger){playField('click',.65,.54)}
- danger=s.runnerGap<(danger?10:7);hud.classList.toggle('danger',danger)
+ danger=s.runnerGap<7;hud.classList.toggle('danger',danger)
  id('alarmText').textContent='بهادر نزدیکه!'
  id('pursuit').style.color=danger?'#ff756b':'white'
  id('active').innerHTML=effectList()
@@ -724,7 +727,7 @@ id('beam').onclick=e=>{if(!e.detail)cycleBeam()}
 function tunnelHint(){
  const hint=id('tunnelHint')
  const next=s.tunnels.find(t=>t.start>s.d)
- const visible=next&&next.start-s.d<=clamp(s.v*4.5,48,130)
+ const visible=next&&next.start-s.d<=clamp(s.v*3.2,22,96)
  hint.hidden=!visible
  if(!visible)return
  const action=mobileControls?'دکمهٔ چراغ رو بزن':'کلید چراغ (F) رو بزن'
@@ -840,7 +843,7 @@ addEventListener('pointerdown',e=>{
  dragging=e.pointerId;x0=e.clientX;offsetX=s.x;targetX=null
 })
 addEventListener('pointermove',e=>{
- if(e.pointerId===dragging&&mode==='play')targetX=clamp(offsetX+10.7*(e.clientX-x0)/Math.min(innerWidth,640),-4.25,4.25)
+ if(e.pointerId===dragging&&mode==='play')targetX=clamp(offsetX+10.7*(e.clientX-x0)/Math.min(innerWidth,640),-5.74,5.74)
 })
 for(let ev of ['pointerup','pointercancel'])addEventListener(ev,e=>{
  if(e.pointerId===dragging){dragging=targetX=null;mask&=3}
@@ -864,6 +867,7 @@ function miniMap(){
   }
  }
  for(let o of s.items.concat(s.bikes)){
+ if(o.branch&&s.forks.some(f=>s.d>=f.start&&s.d<f.end&&f.choice!==o.branch))continue
  if(o.kind==='goli'&&o.bikeX==null)continue
  let dz=o.kind==='goli'?bikeDistance(o,s):o.d-s.d
  if(dz<0||dz>91||o.hide)continue

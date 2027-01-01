@@ -80,6 +80,7 @@ playing.onended()
 advance(400)
 assert.equal(q.current.event,'reward')
 q.reset()
+s.encounters=[]
 q.queue('mehrshad',[0],3,500,{event:'mehrshad'})
 advance(10)
 playing.onended()

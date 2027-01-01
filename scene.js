@@ -1,6 +1,6 @@
 import {WebGLRenderer} from 'three'
 import {fabric,T,pi,sin,cos,add,group,mesh,box,egg,glow,shadow,plane,paint,cache,basic,texture,brass,tag,fuse} from './kit.js'
-import {object,encounter,chunk,textures,standby,tuning} from './campus.js'
+import {object,encounter,chunk,desertTile,textures,standby,tuning} from './campus.js'
 import {human,camel} from './models.js'
 import {tunnelShade,bikeDistance,pathAt,gateAt,gateName,wideModels,laneWidth,obstacles,high,cast,upgrade,clamp,roadside} from './core.js'
 import {prepare,hash,night,img} from './design.js'
@@ -9,10 +9,69 @@ export function screenPoint(s,x,z,h){
  if(p.z>1||p.z< -1)return null
  return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
 }
-let fillLight,tracer,median,markers,prints
+let fillLight,tracer,viaduct,markers,prints
 let verifyFrame=true,scene,camera,renderer,road,segments,pet,runner,light,ambient,sun,back,portal,width,height,backdrops,weather=-1,stall,showcase,studio,lid,gear,flakes
 const objects=new Map(),pool={},count=26
 const path=(s,z)=>pathAt(s,z)*.76,rise=(s,z)=>high(s.d+z,s.route)-high(s.d,s.route)
+// The two roads use the same local steering coordinates. Shear each eight-metre
+// span to the exact end points of its neighbours, including on hills and bends.
+function span(upper){
+ const g=new T.Group(),detail=group(g),shade=group(g)
+ const accent=upper?0xff9c39:0x55c4bd
+ const pavement=cache.spanAsphalt??=new T.MeshLambertMaterial({map:texture(img.asphalt),color:0xacaeaf})
+ box(g,0x696f71,0,-.39,0,6.32,.74,8.02)
+ mesh(g,plane,pavement,0,0,0,6.32,8.02,1).rotation.x=-pi/2
+ for(const j of [-1,1]){
+  box(g,0xffecb9,0,.012,2*j,.1,.012,1.99)
+  box(g,accent,2.9*j,.016,0,.086,.02,8.02)
+  box(g,0x888677,3.04*j,.21,0,.23,.42,8.01)
+  for(let k=-3;k<=3;k+=2){
+   box(g,0x2a353b,j*3.04,.7,k,.119,.62,.14)
+   box(g,accent,j*3.04,.97,k,.17,.13,.22)
+  }
+  for(const h of [.6,.93])box(g,0xb5b9b8,j*3.04,h,0,.094,.084,8.02)
+  if(upper){
+   box(g,0x8e5737,2.83*j,-.51,0,.61,.61,8.02)
+   box(g,0xeba948,3.12*j,-.4,0,.11,.14,8.02)
+  }else{
+   box(shade,0x425359,3.19*j,3.08,0,.22,6.16,8.03)
+   box(shade,0x284147,3.03*j,1.32,0,.14,.7,8.02)
+   box(shade,0x83b8af,3.02*j,1.75,0,.17,.085,8.02)
+   box(shade,0x9b9d96,3*j,3.05,-3.6,.39,6.1,.69)
+   box(shade,0xd09939,2.97*j,1.08,-3.21,.44,1.92,.08)
+   for(let n=0;n<4;n++)box(shade,0x1b2729,2.97*j,.36+n*.45,-3.14,.43,.22,.08).rotation.z=j*.38
+   box(shade,0x859598,j*2.5,5.64,-3.61,.38,1.55,.67).rotation.z=j*.88
+   box(shade,cache.spanNeon??=basic(0xc3ffed),j*1.89,5.94,-.5,.24,.09,3.5)
+  }
+ }
+ if(upper){
+  box(detail,0x7f7971,0,-4.85,0,1.95,8.45,1.32)
+  box(detail,0xa9a396,0,-1.27,0,5.1,.85,1.56)
+  for(const j of [-1,1])box(detail,0x837969,1.23*j,-2.14,0,.66,2.96,1.17).rotation.z=-j*.71
+ }else{
+  box(shade,0x3e4a50,0,6.41,0,6.68,.78,8.03)
+  box(shade,0x869195,0,5.94,-3.6,6.38,.47,.7)
+  box(shade,accent,0,6.63,.12,6.72,.12,8)
+ }
+ fuse(detail);fuse(shade);fuse(g)
+ g.matrixAutoUpdate=false
+ return {g,shade,detail}
+}
+function forkRig(){
+ const upper=span(true),lower=span(false)
+ return Array.from({length:count},()=>{
+  const world=group(road)
+  const roads=[lower,upper].map(proto=>{
+   const g=proto.g.clone()
+   world.add(g)
+   return {g,detail:g.children[0],shade:g.children[1]}
+  })
+  const land=group(world)
+  const ground=box(land,0x9d885f,0,-.8,0,105,.65,8.02)
+  land.matrixAutoUpdate=false
+  return {world,roads,land,ground}
+ })
+}
 const palette=[
  [0xf5b583,0xfff6e9,0xffd2a9,2.05,0xffd39d,1.88],
  [0x344963,0xc0e5ff,0xaab5d8,2.15,0xb6ddff,1.69],
@@ -78,19 +137,14 @@ export async function init(canvas){
  portal=add(scene,new T.PointLight(0xfa1a0a,0,17,1.76))
  textures();backdrops=[0,1,2,3].map(sky)
  segments=Array.from({length:count},(_,i)=>{let part=chunk(i);road.add(part.g);part.g.matrixAutoUpdate=false;return part})
- median=Array.from({length:21},(_,i)=>{
+ viaduct=forkRig()
+ markers=['زیرگذر آسان','پل  +۸۰'].map((label,i)=>{
   const g=group(road)
-  box(g,0x3f403d,0,.19,0,.94,.39,4.03)
-  for(const side of [-1,1])box(g,i%2?0xf8a835:0xfff0c1,.46*side,.34,0,.08,.11,3.99)
-  if(i%3===1){
-   box(g,0x18262a,0,.71,0,.2,.7,.2)
-   box(g,basic(0xffb439),0,1.04,0,.24,.16,.24)
-  }
-  return fuse(g)
- })
- markers=['مسیر آسان','۸۰+  •  هفت‌تیر'].map((label,i)=>{
-  const g=group(road)
-  tag(g,label,0,3.24,0,4.1,1.07,i?'#702b19':'#0d4b44',i?'#ffe28a':'#a0ffdb',55)
+  const bg=i?'#8f371b':'#07504c'
+  box(g,0x334147,0,4.15,0,5.22,1.43,.14)
+  tag(g,label,0,4.15,.09,5.04,1.26,bg,'#fff6cb',73)
+  box(g,0x929a99,0,4.94,0,6.36,.16,.23)
+  for(const side of [-1,1])box(g,0x575e62,side*3.13,2.44,0,.125,4.97,.13)
   return g
  })
  prints=Array.from({length:16},()=>egg(road,0x879bae,0,0,0,.115,.025,.18))
@@ -234,22 +288,25 @@ export function draw(s,cfg,time,mode='play',yaw=0){
   scene.fog.near+=(9-scene.fog.near)*darkness
   scene.fog.far+=(52-scene.fog.far)*darkness
  }
- const path=z=>pathAt(s,z)*.76,heightAt=z=>rise(s,z)
+ const fork=s.forks.find(f=>d>=f.start-190&&d<=f.end+20)
+ const sideNow=fork?.choice||0
+ const covered=sideNow&&sideNow!==fork.risk?smooth((Math.min(d-fork.start,fork.end-d)-47)/20):0
+ if(covered){
+  sun.intensity*=1-.82*covered
+  scene.fog.color.lerp(new T.Color(0x435a66),.5*covered)
+ }
+ const blend=z=>fork?smooth(Math.min(d+z-fork.start,fork.end-d-z)/64):0
+ const elevation=(z,side)=>fork&&side===fork.risk?7.32*blend(z):0
+ const offset=(z,side)=>side*3.85*blend(z)
+ const baseX=offset(0,sideNow),baseY=elevation(0,sideNow)
+ const path=(z,side=sideNow)=>pathAt(s,z)*.76+offset(z,side)-baseX
+ const heightAt=(z,side=sideNow)=>rise(s,z)+elevation(z,side)-baseY
  let nearest=100,red=100
  const intro=mode==='intro'
- const fork=s.forks.find(f=>d>=f.start-131&&d<f.end+6)
- median.forEach((g,i)=>{
-  const z=(fork?.start||0)-d+2+i*4
-  g.visible=!!fork&&z>-10&&z<scene.fog.far+4
-  if(!g.visible)return
-  g.position.set(path(z),heightAt(z),-z)
-  g.rotation.y=-Math.atan((path(z+2)-path(z-2))/4)
-  g.rotation.x=Math.atan((heightAt(z+2)-heightAt(z-2))/4)
- })
  markers.forEach((g,i)=>{
   const z=(fork?.start||0)-d
-  g.visible=!!fork&&z>1&&z<scene.fog.far
-  if(g.visible)g.position.set(path(z)+(i?1:-1)*fork.risk*2.59,heightAt(z),-z)
+  g.visible=!!fork&&z>2&&z<scene.fog.far
+  if(g.visible)g.position.set(path(z)+(i?1:-1)*fork.risk*3.15,heightAt(z),-z)
  })
  if(weather===2&&!intro&&(!s.track||d-s.track.at(-1).d>1.1)){
   s.track??=[]
@@ -265,7 +322,38 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  })
  for(let j=0;j<count;j++){
  const n=Math.floor(d/8)-3+j,z=n*8-d,part=segments[(n+count)%count],g=part.g
- g.visible=z<scene.fog.far+5&&(intro||z> -12)
+ const bridge=viaduct[(n+count)%count]
+ const visible=z<scene.fog.far+5&&(intro||z> -15)
+ const split=visible&&fork&&n*8>=fork.start&&n*8<fork.end
+ bridge.world.visible=!!split
+ g.visible=visible&&!split
+ if(split){
+  const dist=Math.min(n*8-fork.start,fork.end-n*8)
+  for(const [i,span] of bridge.roads.entries()){
+   const side=i?fork.risk:-fork.risk
+   const x1=path(z-4,side)+side*3.15,x2=path(z+4,side)+side*3.15
+   const y1=heightAt(z-4,side),y2=heightAt(z+4,side)
+   span.g.matrix.set(1,0,(x1-x2)/8,(x1+x2)/2,0,1,(y1-y2)/8,(y1+y2)/2,0,0,1,-z,0,0,0,1)
+   span.g.matrixWorldNeedsUpdate=true
+   span.shade.visible=!i&&dist>52
+   span.detail.visible=i===1&&dist>12&&n%2===0
+  }
+  const floor=bridge.ground
+  floor.material=cache['ground'+weather]??=new T.MeshLambertMaterial({color:[0x667447,0x435043,0xc1d6d8,0xd19e64][weather]})
+  const land=bridge.land
+  const x1=path(z-4,0),x2=path(z+4,0),y1=heightAt(z-4,0),y2=heightAt(z+4,0)
+  land.matrix.set(1,0,(x1-x2)/8,(x1+x2)/2,0,1,(y1-y2)/8,(y1+y2)/2,0,0,1,-z,0,0,0,1)
+  land.matrixWorldNeedsUpdate=true
+  if(weather===3&&!bridge.dunes){
+   const verge=group(land,0,-.46,0)
+   verge.scale.x=1.57
+   bridge.dunes=desertTile(verge,(n+count)%count)
+  }
+  if(bridge.dunes){
+   bridge.dunes.dunes.visible=weather===3
+   bridge.dunes.oasis.visible=weather===3&&z<70
+  }
+ }
  if(!g.visible)continue
  // The strip end points are shared, even at steep bends. No rotated tile gaps.
  const x1=path(z-4),x2=path(z+4),y1=heightAt(z-4),y2=heightAt(z+4)
@@ -289,8 +377,8 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  if(runner.g.visible||shooting){
  const behind=Math.max(.86,gap)
  const z=intro?-7.8+chase*2.25-7*pan:-behind
- const offset=intro?(X>0?-1.72:1.72):1.14-X*.38
- runner.g.position.set(X+offset+path(z),heightAt(z),-z)
+ const runnerOffset=intro?(X>0?-1.72:1.72):1.14-X*.38
+ runner.g.position.set(X+runnerOffset+path(z),heightAt(z),-z)
  runner.g.rotation.y=pi-.1+(s.end==='caught'?(X>0?1:-1)*die*2.35:0);runner.animate(s.tunnel?t*1.33:t,intro?chase:1,intro?1-chase:Number(!!s.talking))
  runner.g.rotation.x=0
  if(shooting){
@@ -336,7 +424,7 @@ export function draw(s,cfg,time,mode='play',yaw=0){
   a.animate(t)
  }
  for(const o of s.items.concat(s.bikes)){
- if(o.kind==='red105'||o.kind==='goli'&&o.bikeX==null)continue
+ if(o.kind==='red105'||o.kind==='goli'&&(o.bikeX==null||sideNow))continue
  const k=o.kind,z=k==='goli'?bikeDistance(o,s):o.d-d,side=roadside.includes(k)||gateName(k)!=null
  if(o.hide||z>scene.fog.far+3||z< -14)continue
  live.add(o.id)
@@ -344,7 +432,7 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  if(!a){let variant=k==='man'?o.id%4:k==='moza'?o.id%2:0,key=variant?k+'-'+variant:k
  a=pool[key].pop()||object(k,variant);a.type=key;objects.set(o.id,a);road.add(a.g)}
  const {g,person,item,marker,birds,fx,smoke}=a
- g.position.set(o.x+path(z),heightAt(z),-z);g.rotation.y=side?-Math.sign(o.x)*.57:(o.angle||0)-Math.atan((path(z+1)-path(z-1))*.5)
+ g.position.set(o.x+path(z,o.branch),heightAt(z,o.branch),-z);g.rotation.y=side?-Math.sign(o.x)*.57:(o.angle||0)-Math.atan((path(z+1)-path(z-1))*.5)
  if(wideModels[k])g.scale.x=o.wide?laneWidth/wideModels[k]:1
  if(g.userData.tuner){
   const radio=g.userData.radio
@@ -421,9 +509,9 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  }
  for(const [key,a] of objects)if(!live.has(key)){road.remove(a.g);objects.delete(key);pool[a.type].push(a)}
  const sand=weather===3
- flakes.visible=(weather===2||sand&&cfg.motion!==false)&&darkness<1
+ flakes.visible=covered<1&&(weather===2||sand&&cfg.motion!==false)&&darkness<1
  flakes.material.color.set(sand?0xffd186:0xf2fcff)
- flakes.material.opacity=(sand?.62:.83)*(1-darkness)
+ flakes.material.opacity=(sand?.62:.83)*(1-darkness)*(1-covered)
  flakes.material.size=sand?.065+.062*gust:.043+.026*gust
  if(flakes.visible){
  const a=flakes.geometry.attributes.position
@@ -463,9 +551,11 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  camera.lookAt(A.x*(1-pan)+(-(port?.71:1.04)+path(12)*.29)*pan,(A.y+1.93-.47*r)*(1-pan)+(1.22+heightAt(10))*pan+spin*.57,A.z*(1-pan)-7.83*pan)
  present();return
  }
+ const shelter=sideNow?blend(0):0
+ const center=sideNow*3.15*shelter
  const pulse=cfg.pursuitFX===false?0:.035*emergence*sin(30*t)
  const bob=cfg.shake?pulse+.023*sin(u)+Math.min(.054,s.cool*.149)*sin(t*88):0
- camera.position.set(X*.57+(port?.95:1.33)*(1-die)+die*(X>0?-2.74:2.74),4.75+bob-die*1.59+heightAt(-5)+.8*emergence*(1-die), (port?8.7:7.04)-die*2.455+3.62*emergence*(1-die))
- camera.lookAt(X*.75-(port?.71:1.04)*(1-die)+path(12)*.29,1.22+heightAt(10)+die*.38,-7.83+die*7.8)
+ camera.position.set(X*.57+center*.43+(port?.95:1.33)*(1-die)*(1-.85*shelter)+die*(X>0?-2.74:2.74),4.75+bob-die*1.59+heightAt(-5)+.8*emergence*(1-die), (port?8.7:7.04)-die*2.455+3.62*emergence*(1-die))
+ camera.lookAt(X*.75+center*.25-(port?.71:1.04)*(1-die)*(1-.85*shelter)+path(12)*.29,1.22+heightAt(10)+die*.38,-7.83+die*7.8)
  present()
 }

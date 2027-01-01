@@ -719,7 +719,7 @@ body[data-weather="3"] #home .lamp{background:radial-gradient(ellipse at 91% 7%,
  text-shadow:0 0 9px #f56b00ad;box-shadow:0 0 12px #ff75005c;animation:tunnelAmber 1.55s ease-in-out infinite alternate
 }
 @keyframes tunnelAmber{to{color:#ffe49b;border-color:#ffcd73;text-shadow:0 0 10px #ff7000,0 0 19px #ff7800ba;box-shadow:0 0 23px #fa7000ba,inset 0 0 15px #fb680054}}
-#hud.danger:has(#tunnelHint:not([hidden])) #alarmText{display:none}
+#hud.danger:has(#tunnelHint:not([hidden])) #alarmText{display:block;top:14%}
 @media(prefers-reduced-motion:reduce){#hud #tunnelHint,.prepare div{animation:none}}
 @media(max-aspect-ratio:1/1){
  #home #helpMenu{top:calc(max(70px,10.3%) + 86px);left:3%;height:34px;gap:5px}
