@@ -48,6 +48,7 @@ export default {async fetch(req,env){
  const ok=await q('UPDATE players SET token=?,started=?,seed=? WHERE uid=? AND profile=?',token,Date.now(),seed,id,row.profile).run()
  return ok.meta.changes?reply({token,seed,p}):bad()
  }
+ let passed=[],newBest=false
  if(a==='buy'||a==='finish'){
  if(a==='buy'){if(!buy(p,data.i))return bad('اعتبار کافی نیست')}
  else{
@@ -59,11 +60,17 @@ export default {async fetch(req,env){
  if(i>=35){if(!activate(s,i-35))return bad()}else if(i>=32){if(!s.cards)return bad();choose(s,i-32)}else m=i
  }
  if(!s.end)return bad('پایان بازی تأیید نشد')
+ const before=p.best
  earn(p,s)
+ newBest=p.best>before
+ if(newBest&&!guest){
+  const rows=await q('SELECT nick FROM players JOIN accounts USING(uid) WHERE guest=0 AND uid<>? AND best>0 AND best>=? AND best<? ORDER BY best DESC,nick',id,before,p.best).all()
+  passed=rows.results.map(r=>r.nick)
+ }
  }
  let updated=await q('UPDATE players SET profile=?,best=?,token=NULL WHERE uid=? AND profile=? AND token IS ?',JSON.stringify(p),p.best,id,row.profile,row.token).run()
  if(!updated.meta.changes)return bad('حساب در جای دیگری تغییر کرده')
  }
- return reply({name,p,guest})
+ return reply({name,p,guest,passed,newBest})
  }catch(e){console.error(e.message);return bad('خطای ثبت اطلاعات',500)}
 }}

@@ -186,8 +186,14 @@ export function human(p,k,style=30,pose='stand'){
  const badge=fore.userData.badge=group(fore,j*.05,-.369,.008)
  badge.rotation.x=1.55;badge.scale.set(1.05,1.17,1)
  box(badge,0x292043,0,0,0,.285,.225,.038)
- tag(badge,j===1?'Pr':'php',0,0,.022,.278,.218,j===1?'#251352':'#405692',j===1?'#beafff':'#ffffff',86)
- tag(badge,j===1?'Pr':'php',0,0,-.022,.278,.218,j===1?'#251352':'#405692',j===1?'#beafff':'#ffffff',86).rotation.y=pi
+ const emblem=j===1?(cache.premiereTile??=basic(0xffffff,{map:paint((c,w,h)=>{
+  c.fillStyle='#10103b';c.fillRect(0,0,w,h)
+  c.strokeStyle='#817bff';c.lineWidth=9;c.strokeRect(6,6,w-12,h-12)
+  c.font='bold 158px Arial, sans-serif';c.fillStyle='#b8b9ff';c.textAlign='center';c.direction='ltr'
+  c.fillText('Pr',w/2,185)
+ },256,256)})):sign('php','#405692','#ffffff',86)
+ if(j===1)badge.scale.setScalar(1.36)
+ for(const side of [-1,1])mesh(badge,plane,emblem,0,0,.022*side,.284,j===1?.284:.218,1).rotation.y=side<0?pi:0
  }
  if(key==='moza'&&j===1&&!ride){
  arm.rotation.x=-.83;fore.rotation.x=-1.69;fore.rotation.z=-.66

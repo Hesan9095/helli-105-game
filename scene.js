@@ -9,7 +9,7 @@ export function screenPoint(s,x,z,h){
  if(p.z>1||p.z< -1)return null
  return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
 }
-let fillLight,tracer
+let fillLight,tracer,median,markers,prints
 let verifyFrame=true,scene,camera,renderer,road,segments,pet,runner,light,ambient,sun,back,portal,width,height,backdrops,weather=-1,stall,showcase,studio,lid,gear,flakes
 const objects=new Map(),pool={},count=26
 const path=(s,z)=>pathAt(s,z)*.76,rise=(s,z)=>high(s.d+z,s.route)-high(s.d,s.route)
@@ -78,6 +78,22 @@ export async function init(canvas){
  portal=add(scene,new T.PointLight(0xfa1a0a,0,17,1.76))
  textures();backdrops=[0,1,2,3].map(sky)
  segments=Array.from({length:count},(_,i)=>{let part=chunk(i);road.add(part.g);part.g.matrixAutoUpdate=false;return part})
+ median=Array.from({length:21},(_,i)=>{
+  const g=group(road)
+  box(g,0x3f403d,0,.19,0,.94,.39,4.03)
+  for(const side of [-1,1])box(g,i%2?0xf8a835:0xfff0c1,.46*side,.34,0,.08,.11,3.99)
+  if(i%3===1){
+   box(g,0x18262a,0,.71,0,.2,.7,.2)
+   box(g,basic(0xffb439),0,1.04,0,.24,.16,.24)
+  }
+  return fuse(g)
+ })
+ markers=['مسیر آسان','۸۰+  •  هفت‌تیر'].map((label,i)=>{
+  const g=group(road)
+  tag(g,label,0,3.24,0,4.1,1.07,i?'#702b19':'#0d4b44',i?'#ffe28a':'#a0ffdb',55)
+  return g
+ })
+ prints=Array.from({length:16},()=>egg(road,0x879bae,0,0,0,.115,.025,.18))
  const flakeGeo=new T.BufferGeometry()
  flakeGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(700*3),3))
  flakes=add(road,new T.Points(flakeGeo,new T.PointsMaterial({color:0xf2fcff,size:.043,transparent:true,opacity:.83,depthWrite:false})))
@@ -193,6 +209,15 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  }
  const X=s.x,d=s.d,die=s.death||0
  const darkness=tunnelShade(s,d)
+ // Distinct gusts for each seed. Keep the nearest 55 metres clear enough to steer.
+ const smooth=v=>{let a=clamp(v,0,1);return a*a*(3-2*a)}
+ const phase=(d+(s.route%253))%357
+ const gust=s.storm=cfg.motion===false?0:smooth(Math.min(phase,118-phase)/32)*(1-darkness)
+ if(weather===3&&gust){
+  scene.fog.color.lerp(new T.Color(0xeec68f),gust*.58)
+  scene.fog.far-=33*gust
+  sun.intensity*=1-.28*gust
+ }
  scene.userData.darkness=darkness
  if(darkness){
   scene.backgroundIntensity=(1-.98*darkness)**2
@@ -212,6 +237,32 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  const path=z=>pathAt(s,z)*.76,heightAt=z=>rise(s,z)
  let nearest=100,red=100
  const intro=mode==='intro'
+ const fork=s.forks.find(f=>d>=f.start-131&&d<f.end+6)
+ median.forEach((g,i)=>{
+  const z=(fork?.start||0)-d+2+i*4
+  g.visible=!!fork&&z>-10&&z<scene.fog.far+4
+  if(!g.visible)return
+  g.position.set(path(z),heightAt(z),-z)
+  g.rotation.y=-Math.atan((path(z+2)-path(z-2))/4)
+  g.rotation.x=Math.atan((heightAt(z+2)-heightAt(z-2))/4)
+ })
+ markers.forEach((g,i)=>{
+  const z=(fork?.start||0)-d
+  g.visible=!!fork&&z>1&&z<scene.fog.far
+  if(g.visible)g.position.set(path(z)+(i?1:-1)*fork.risk*2.59,heightAt(z),-z)
+ })
+ if(weather===2&&!intro&&(!s.track||d-s.track.at(-1).d>1.1)){
+  s.track??=[]
+  s.track.push({x:X,d})
+  if(s.track.length>8)s.track.shift()
+ }
+ prints.forEach((g,i)=>{
+  const mark=s.track?.[i>>1]
+  g.visible=weather===2&&!!mark&&!s.tunnel
+  if(!g.visible)return
+  const z=mark.d-d-1.1-(i%2)*.54
+  g.position.set(path(z)+mark.x+(i%2?.28:-.28),heightAt(z)+.046,-z)
+ })
  for(let j=0;j<count;j++){
  const n=Math.floor(d/8)-3+j,z=n*8-d,part=segments[(n+count)%count],g=part.g
  g.visible=z<scene.fog.far+5&&(intro||z> -12)
@@ -223,7 +274,6 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  if(on&&Math.abs(z-6)<Math.abs(nearest-6))nearest=z
  if(gateAt(s,n*8)?.kind==='red105'&&Math.abs(z-7)<Math.abs(red-7))red=z
  }
- const smooth=v=>{let a=clamp(v,0,1);return a*a*(3-2*a)}
  const chase=intro?smooth((t-3.25)/1.6):0,pan=intro?smooth((t-4.25)/3.85):1
  const u=d*.976+die*.819
  pet.root.position.set(X,0,0);pet.root.rotation.set(.5*(heightAt(1)-heightAt(-1)),-s.vx*.025,0)
@@ -234,10 +284,10 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  tracer.visible=false
  if(intro)pet.person.h.rotation.y=-1.15*(1-pan)
  const gap=s.end==='caught'?s.gap:s.runnerGap
- const emergence=smooth((23-gap)/8)
+ const emergence=smooth((10-gap)/5)
  runner.g.visible=intro||emergence>0
  if(runner.g.visible||shooting){
- const behind=.86+Math.min(gap,15)*.177+(1-emergence)*4.9
+ const behind=Math.max(.86,gap)
  const z=intro?-7.8+chase*2.25-7*pan:-behind
  const offset=intro?(X>0?-1.72:1.72):1.14-X*.38
  runner.g.position.set(X+offset+path(z),heightAt(z),-z)
@@ -374,12 +424,12 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  flakes.visible=(weather===2||sand&&cfg.motion!==false)&&darkness<1
  flakes.material.color.set(sand?0xffd186:0xf2fcff)
  flakes.material.opacity=(sand?.62:.83)*(1-darkness)
- flakes.material.size=sand?.065:.043
+ flakes.material.size=sand?.065+.062*gust:.043+.026*gust
  if(flakes.visible){
  const a=flakes.geometry.attributes.position
  for(let i=0;i<a.count;i++){let z=(hash(i)*59-d%59+59)%59-7
  if(sand){
-  const wind=t*4.7+sin(t*1.7)*1.2
+  const wind=t*4.7+sin(t*1.7)*1.2+gust*11
   a.setXYZ(i,path(z)+(hash(i*19)*24+wind*(1+hash(i*11)))%24-12,heightAt(z)+.3+hash(i*9)**2*5+.23*sin(t*3+i),-z)
  }else a.setXYZ(i,path(z)+(hash(i*19)-.5)*12+.37*sin(i+t),heightAt(z)+(hash(i*9)*9-t*1.68%9+9)%9,-z)}
  a.needsUpdate=true
@@ -413,8 +463,9 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  camera.lookAt(A.x*(1-pan)+(-(port?.71:1.04)+path(12)*.29)*pan,(A.y+1.93-.47*r)*(1-pan)+(1.22+heightAt(10))*pan+spin*.57,A.z*(1-pan)-7.83*pan)
  present();return
  }
- const bob=cfg.shake?.023*sin(u)+Math.min(.054,s.cool*.149)*sin(t*88):0
- camera.position.set(X*.57+(port?.95:1.33)*(1-die)+die*(X>0?-2.74:2.74),4.75+bob-die*1.59+heightAt(-5), (port?8.7:7.04)-die*2.455)
+ const pulse=cfg.pursuitFX===false?0:.035*emergence*sin(30*t)
+ const bob=cfg.shake?pulse+.023*sin(u)+Math.min(.054,s.cool*.149)*sin(t*88):0
+ camera.position.set(X*.57+(port?.95:1.33)*(1-die)+die*(X>0?-2.74:2.74),4.75+bob-die*1.59+heightAt(-5)+.8*emergence*(1-die), (port?8.7:7.04)-die*2.455+3.62*emergence*(1-die))
  camera.lookAt(X*.75-(port?.71:1.04)*(1-die)+path(12)*.29,1.22+heightAt(10)+die*.38,-7.83+die*7.8)
  present()
 }

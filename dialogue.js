@@ -3,10 +3,10 @@ import {lines,radioLines} from './dialogue-text.js'
 const recordings=new Set(typeof DIALOGUE_FILES==='undefined'?[]:DIALOGUE_FILES)
 
 const reactions={
- start:[0,1], danger:[2,3,4], impact:[5,6,7], gun:[8,9,10,11],
- caught:[12,13], wreck:[14,15,16,17], reward:[18,19,20], riding:[21,22,23,24,25]
+ start:[0,1], danger:[2,3,21,22], impact:[5,6,7], gun:[8], fire:[10,25], third:[11], warning:[15], answer:[23],
+ caught:[12,13], wreck:[14,16,17], reward:[18,19,20], riding:[2,3,4,9,21,22,24]
 }
-const encounters={greeting:[20],nap:[17],laughter:[19,36],code:[43],fitness:[14,13]}
+const encounters={greeting:[20],nap:[17],laughter:[19,36],code:[43],fitness:[14,13],bluetooth:[42,31],volley:[38,16]}
 const chase=[2,3,4,5,6,10,15,16,26,27,29,31,32,35,38,42,46]
 const school=[1,8,12,21,22,23,25,28,30,45]
 const interval=(min,max)=>min+(max-min)*Math.random()
@@ -33,7 +33,6 @@ export class Dialogue {
   this.clip?.pause()
   this.clip=null
   this.current=null
-  this.shotClip=null
   this.held=false
   this.pending=[]
   this.used=new Set()
@@ -43,7 +42,7 @@ export class Dialogue {
   this.turn=null
   this.near=false
   this.lookAnswered=this.history.slice(-8).includes('rasooli-11')&&Math.random()<.68
-  this.nextGun=0
+  this.nextAnswer=0;this.nextRide=16000
   this.nextClass=interval(90,190)
   this.lastClass=-1
   this.classSkips=0
@@ -69,8 +68,8 @@ export class Dialogue {
  rider(event,s){
   const final=event==='caught'||event==='wreck'
   if(final)this.pending=[]
-  const priority=final?10:({start:7,reward:6,impact:5,danger:4,gun:3,riding:1})[event]
-  const ttl=final?Infinity:({reward:6500,impact:1200,danger:1600,gun:1300})[event]??800
+  const priority=final?10:({start:7,reward:7,impact:5,danger:6,gun:8,warning:7,riding:1})[event]
+  const ttl=final?Infinity:({reward:15000,impact:1200,danger:5400,gun:9000,warning:8000})[event]??800
   this.queue('rasool',riderOptions(event,s),priority,ttl,{event,speaker:s.rider})
  }
  event(k,s){
@@ -78,28 +77,17 @@ export class Dialogue {
    const source=s.bikes.find(o=>o.started&&!o.sprint)
    if(source)this.queue('goli',[1,4],3,1400,{event:'goli',source})
   }
-  if(k==='aim'){
-   this.shotClip=new Audio(s.rider==='goli'?'audio/dialogue/rider-goli-10.mp3':'audio/dialogue/tagh1.mp3')
-   this.shotClip.preload='auto'
-  }
   if(k==='shot'){
-   this.clip?.pause()
-   this.clip=this.current=null
-   this.pending=[]
-   this.duck(false)
-   this.play({event:'riderShot',k:'rasool',speaker:s.rider,options:[10]},s)
+   this.queue('rasool',riderOptions('fire',s),7.5,10500,{event:'riderShot',speaker:s.rider,third:s.shots===3})
   }
-  if(k==='gun'&&s.bullets<7&&this.time>=this.nextGun&&!this.approaching(s,3.2)){
-   this.rider('gun',s)
-   this.nextGun=this.time+interval(10500,16500)
-  }
+  if(k==='gun'&&s.bullets===6)this.rider('gun',s)
+  if(k==='mashhadi'||k==='qandi')this.rider('warning',s)
   if(['wall','crash'].includes(k)&&s.hp>0)this.rider('impact',s)
   if(k==='chest'){
-   this.pending=[]
+   this.pending=this.pending.filter(line=>line.priority>=7)
    this.queue('kia',[0,1,2,3],7,Infinity,{event:k})
   }
   if(k==='reward'){
-   this.pending=this.pending.filter(line=>line.event!=='chest')
    this.rider(k,s)
   }
  }
@@ -176,7 +164,7 @@ export class Dialogue {
    else if(crowd)options=[34,14,12,36,22]
    else if(Math.random()<.5)options=school
    this.queue('rasooli',options,1,250,{event:'chase'})
-  }else this.rider('riding',s)
+  }else if(this.time>this.nextRide){this.rider('riding',s);this.nextRide=this.time+interval(24000,39000)}
  }
  update(s,dt,mode){
   if(this.held||!['play','intro','cards','ending','end'].includes(mode))return
@@ -187,8 +175,8 @@ export class Dialogue {
   }
   this.pending=this.pending.filter(line=>line.expires>=this.time&&(line.event!=='danger'||s.gap<12))
   if(mode==='play'&&!s.end&&!s.cards){
-   if(!this.near&&s.gap<9)this.rider('danger',s)
-   this.near=s.gap<(this.near?12:9)
+   if(!this.near&&s.runnerGap<6)this.rider('danger',s)
+   this.near=s.runnerGap<(this.near?10:6)
    if(!s.shot)this.glance(s)
    else {
     s.look=0;this.turn=null
@@ -212,6 +200,7 @@ export class Dialogue {
  }
  play(line,s){
   this.current=line
+  line.rider=s.rider
   const {k,station,source,speaker}=line
   const i=line.i=this.pick(k,line.options)
   if(line.event==='glance')this.lookAnswered=true
@@ -229,10 +218,9 @@ export class Dialogue {
   this.caption(this.config.sub?label+': '+words:'')
   line.until=this.time+clamp(850+words.length*67,1750,5200)
   // The same character can speak in two roles. Never play their roadside line as a rider reaction.
-  const file=line.event==='riderShot'&&speaker!=='goli'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
+  const file=line.event==='riderShot'&&i===10&&speaker!=='goli'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
   if(!recordings.has(file))return
-  const clip=this.clip=(line.event==='riderShot'&&this.shotClip)||new Audio('audio/dialogue/'+file+'.mp3')
-  if(line.event==='riderShot')this.shotClip=null
+  const clip=this.clip=new Audio('audio/dialogue/'+file+'.mp3')
   line.until=this.time+15000
   clip.onended=()=>this.finish(line)
   clip.onerror=()=>{
@@ -264,6 +252,12 @@ export class Dialogue {
   this.caption('')
   this.duck(false)
   this.free=this.time+320
+  const ending=this.pending.some(q=>q.priority===10)
+  if(line.third&&!ending)this.queue('rasool',[11],7,9500,{event:'third',speaker:line.rider})
+  if(line.k==='rasooli'&&!line.station&&!ending&&this.time>=this.nextAnswer){
+   this.queue('rasool',[23],4,1900,{event:'answer',speaker:line.rider})
+   this.nextAnswer=this.time+26000
+  }
   if(line.event==='riderShot'&&!this.pending.some(q=>q.priority>=6)){
    this.queue('rasooli',[38,26,27,3,32],5.5,1900,{event:'shot',after:this.free})
   }

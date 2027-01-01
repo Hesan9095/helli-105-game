@@ -12,11 +12,11 @@ let a=createCanvas(680,440)
 await scene.init(a)
 let p=fresh(),s=start(p,7654)
 scene.outfit(p)
-for(let [i,w,h,d,n,m] of [[11,740,442,0,0,'intro'],[12,390,844,0,1,'intro'],[13,740,442,0,0,'intro'],[14,740,442,0,2,'intro'],[1,740,442,0,0],[2,366,765,83,1],[3,748,455,143,2],[4,744,442,201,0],[5,740,460,401,1],[6,775,428,154,0,'cards'],[7,367,806,148,0,'cards'],[8,392,821,141,1,'shop'],[9,720,446,145,1,'shop'],[10,720,446,42,0],[15,740,442,44,0],[16,740,442,44,0],[17,740,442,44,0]]){
+for(let [i,w,h,d,n,m] of [[11,740,442,0,0,'intro'],[12,390,844,0,1,'intro'],[13,740,442,0,0,'intro'],[14,740,442,0,2,'intro'],[1,740,442,95,3],[2,366,765,93,3],[3,748,455,143,2],[4,744,442,201,0],[5,740,460,401,1],[6,775,428,154,0,'cards'],[7,367,806,148,0,'cards'],[8,392,821,141,1,'shop'],[9,720,446,145,1,'shop'],[10,720,446,42,0],[15,740,442,44,0],[16,740,442,44,0],[17,740,442,44,0]]){
  globalThis.innerWidth=w;globalThis.innerHeight=h
  s.d=d;fill(s)
  if(m==='shop')scene.display(p,i===8?'mount':'chaser')
- if(i===10){s=start(p,364);s.d=42;s.gap=2.6;scene.outfit(p)}
+ if(i===10){s=start(p,364);s.d=42;s.runnerGap=s.gap=4.35;scene.outfit(p)}
  if(i>=15){
  const kind=['mehrshad','goli','red105'][i-15]
  if(i===16)s.bikes=[{id:916,kind,x:-5.55,d:20,bikeX:-3.2,look:1,turn:1,raceDistance:4}]

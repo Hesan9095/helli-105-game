@@ -8,7 +8,7 @@ const fmt=n=>Math.floor(n).toLocaleString('en-US'),safe=n=>String(n).replace(/[<
 // Pointer type alone also matches touch-enabled laptops.
 const mobileControls=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||
   (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)||navigator.userAgentData?.mobile===true
-let cfg={quality:1,weather:0,drag:1,motion:true,flicker:true,shake:true,master:70,ambient:28,sfx:70,voice:85,muted:false,touch:mobileControls,sub:true,keys:['KeyW','KeyS','KeyA','KeyD'],...get('settings',{})}
+let cfg={quality:1,weather:3,pursuitFX:true,drag:1,motion:true,flicker:true,shake:true,master:70,ambient:28,sfx:70,voice:85,muted:false,touch:mobileControls,sub:true,keys:['KeyW','KeyS','KeyA','KeyD'],...get('settings',{})}
 if(!mobileControls){cfg.touch=false;cfg.drag=0}
 if(mobileControls&&!cfg.steeringV2){cfg.drag=1;cfg.steeringV2=true}
 cfg.keys=cfg.keys.slice(0,4)
@@ -114,7 +114,7 @@ function audio(e){
  if(!window.AudioContext)return
  ac=new AudioContext();volume=ac.createGain();volume.connect(ac.destination);loadSounds();prefs()
 }
-const field={},samples=['lamp','wind','hoof0','hoof1','hoof2','click','bump','fall','revolver','tunnel-shot']
+const field={},samples=['lamp','wind','hoof0','hoof1','hoof2','click','bump','fall','stride','breathing','revolver','tunnel-shot']
 let lampSource=null,hoof=0,windAt=0,lampAt=0
 function loadSounds(){
  for(const k of samples)fetch('audio/'+k+'.mp3').then(r=>r.arrayBuffer()).then(b=>ac.decodeAudioData(b)).then(buffer=>field[k]=buffer).catch(()=>{})
@@ -263,7 +263,7 @@ const keyNames=['گاز','ترمز','چپ','راست']
 const keyHelp=()=>cfg.keys.map((k,i)=>keyNames[i]+' «'+k.replace(/^Key/, '')+'»').join('  ·  ')+'  ·  چراغ شتر «F»'
 function settings(tab=0){
  const check=(k,l)=>'<div class="row"><label for="'+k+'">'+l+'</label><input id="'+k+'" type="checkbox" '+(cfg[k]?'checked':'')+'></div>'
- let html=[(mode==='menu'?'<div class="row">حال‌وهوای مدرسه<select id="weatherOpt">'+seasons.map((x,i)=>'<option value="'+i+'" '+(cfg.weather===i?'selected':'')+'>'+x+'</option>').join('')+'</select></div>':'')+'<div class="row">کیفیت تصویر<select id="quality">'+['سبک','متعادل','بالا'].map((l,i)=>'<option value="'+i+'" '+(cfg.quality===i?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+check('motion','حرکت پس‌زمینه')+check('flicker','چشمک مهتابی')+check('shake','لرزش دوربین'),
+ let html=[(mode==='menu'?'<div class="row">حال‌وهوای مدرسه<select id="weatherOpt">'+seasons.map((x,i)=>'<option value="'+i+'" '+(cfg.weather===i?'selected':'')+'>'+x+'</option>').join('')+'</select></div>':'')+'<div class="row">کیفیت تصویر<select id="quality">'+['سبک','متعادل','بالا'].map((l,i)=>'<option value="'+i+'" '+(cfg.quality===i?'selected':'')+'>'+l+'</option>').join('')+'</select></div>'+check('motion','حرکت پس‌زمینه')+check('flicker','چشمک مهتابی')+check('shake','لرزش دوربین')+check('pursuitFX','صدای قدم‌ها و نفس بهادر و لرزش تعقیب'),
  check('muted','قطع همهٔ صداها')+['master','ambient','sfx','voice'].map((k,i)=>'<div class="row"><label for="'+k+'">'+['صدای کلی','صدای محیط','جلوه‌های صوتی','دیالوگ‌ها'][i]+'</label><input id="'+k+'" type="range" min="0" max="100" value="'+cfg[k]+'"></div>').join('')+check('sub','زیرنویس دیالوگ‌ها')+check('muted','بی‌صدا'),
  (mobileControls?check('touch','کنترل لمسی')+'<div class="row">فرمان<select id="drag"><option value="0">دکمه‌های چپ و راست</option><option value="1" '+(cfg.drag?'selected':'')+'>کشیدن آزاد روی صفحه</option></select></div>':'')+cfg.keys.map((k,i)=>'<div class="row">'+keyNames[i]+'<button id="key'+i+'">'+k.replace('Key','')+'</button></div>').join('')+'<div class="row">چراغ شتر · عادی، بالا، خاموش<kbd>F</kbd></div><button id="reset">کلیدهای پیش‌فرض</button>'][tab]
  modal('تنظیمات','<div class="tabs">'+['گرافیک','صدا','کنترل'].map((l,i)=>'<button data-tab="'+i+'" class="'+(i===tab?'on':'')+'">'+l+'</button>').join('')+'</div><div>'+html+'</div>',mode==='paused'?pause:hide)
@@ -288,7 +288,8 @@ function guide(){
  folio('راهنمای فرار',[
   ['Footprints','فرار از بهادر','گاز رو نگه دار و از بین مانع‌ها رد شو. رد شدن از نزدیک رهگذرها امتیاز لایی می‌ده. اگه بهادر بهت برسه یا جونت تموم بشه، بازی تمومه.'],
   ['MoveHorizontal','کنترل شتر',mobileControls?'پدال‌ها سمت راستن. توی تنظیمات، فرمان دکمه‌ای یا کشیدن روی صفحه رو انتخاب کن. با رها کردن فرمان، تو همون مسیر ادامه می‌دی.':keyHelp()+'  ·  توقف «Esc»'],
-  ['Flashlight','تونل تاریک','با دیدن هشدار نارنجی، '+(mobileControls?'دکمهٔ چراغ':'کلید F')+' رو بزن. برای نور بالا دوباره بزن. بار سوم چراغ خاموش می‌شه.'],
+  ['MoveHorizontal','دوراهی','قبل از جزیرهٔ وسط جاده سمتت رو انتخاب کن. مسیر سبز امن‌تره. توی مسیر نارنجی یه هفت‌تیر هست و در پایانش ۸۰ امتیاز می‌گیری.'],
+  ['Flashlight','تونل تاریک','با دیدن هشدار نارنجی، '+(mobileControls?'دکمهٔ چراغ':'کلید F')+' رو بزن. برای نور بالا دوباره بزن. بار سوم یا یک ثانیه بعد از خروج چراغ خاموش می‌شه.'],
   ['Wind','برف و کویر','سقف سرعت ۸٪ کمتر و امتیاز مسافت ۶٪ بیشتره. کلاه در برف و تاج در کویر افت سرعت رو کمتر می‌کنن.'],
   ['Sparkles','قابلیت‌های ذخیره‌شده',mobileControls?'برای فعال کردن فولاد یا رکوردشکن روی دکمهٔ خودش بالا سمت چپ بزن.':'اولین قابلیت ویژه رو با R و دومی رو با T فعال کن. کلید هر قابلیت کنارش نوشته شده.'],
   ['Target','هفت‌تیر',(mobileControls?'':'روی نقشه سفید تویی، بنفش بهادره، قرمز مانعه و زرد هفت‌تیره. ')+'با جمع کردن ۷ هفت‌تیر، سوار برمی‌گرده و به بهادر شلیک می‌کنه.'],
@@ -296,16 +297,14 @@ function guide(){
  ])
 }
 function changes(){
- folio('تغییرات نسخهٔ ۱.۱۶',[
-  ['Gift','صندوق کیا','هر ۱۰۰۰ امتیاز تا ۵ جان بگیر. فولاد و رکوردشکن رو ذخیره کن و هر وقت خواستی فعال کن. چشم عقاب مهتابی‌های تونل رو روشن می‌کنه.'],
-  ['Warehouse','گاراژ و سوارها','نژاد و رنگ شتر رو جدا انتخاب کن. زره، پارچه، سم و سرپوش‌های تازه رو ببین. قیمت و توانایی سوارها تغییر کرده و گلی ۲۷ ویس تازه داره.'],
-  ['MoveHorizontal','کنترل موبایل','دکمه‌های ویژه بالا سمت چپ، چراغ به جای نقشه و زیرنویس در پایین صفحه قرار گرفتن.'],
-  ['Wind','برف و گرما','در برف و کویر سقف سرعت ۸٪ کمتر و امتیاز مسافت ۶٪ بیشتره. کلاه برای سرما و تاج برای گرما بپوش.'],
-  ['Wind','مدرسه وسط کویر','از حال‌وهوای مدرسه، کویری رو انتخاب کن. تپه‌های شنی، نخل‌ها و گردوخاک رو کنار جاده می‌بینی و رادیو ۷ قطعهٔ تازه پخش می‌کنه.'],
-  ['Activity','شروع آروم‌تر','شتر و بهادر کم‌کم سرعت می‌گیرن. سرعت شتر حتی با تقویت‌ها از ۳۲ متر بر ثانیه بالاتر نمی‌ره.'],
-  ['Flashlight','ورود و خروج تونل','نور به‌تدریج تغییر می‌کنه. هشدار چراغ بزرگ‌تر شده و کمی پایین‌تر با نور نارنجی چشمک می‌زنه.'],
-  ['ScanEye','مانع‌های بزرگ‌تر','برای عبور از کنار سطل‌ها، جعبه‌ها و اسپیکرها کمی بیشتر فاصله بگیر.'],
-  ['Sparkles','طرح اسطرلاب','از آماده‌سازی مدرسه تا تنظیمات، گاراژ، انتخاب کاراکتر، حساب، راهنما و توقف بازی، ظاهر منوها یکدست شده.']
+ folio('تغییرات نسخهٔ ۱.۱۷',[
+  ['Wind','شروع در کویر','با گلی از کویر شروع کن. گردوخاک کویر، رد سم در برف و خاموشی مهتابی‌ها رو توی مسیر ببین.'],
+  ['MoveHorizontal','دوراهی','مسیر سبز آسون‌تره. مسیر نارنجی مانع، یه هفت‌تیر و ۸۰ امتیاز اضافه داره.'],
+  ['Footprints','تعقیب بهادر','فاصله فقط زیر ۱۰ متر نمایش داده می‌شه. اگه توی تونل شلیک کنی، بهادر تا خروج عقب می‌مونه. صدا و لرزش تعقیب رو توی تنظیمات تغییر بده.'],
+  ['Gift','ویس‌های کیا و گلی','کیا موقع باز کردن صندوق حرف می‌زنه و گلی به شلیک، اخطار و نزدیک شدن بهادر واکنش نشون می‌ده.'],
+  ['Warehouse','پیش‌نمایش ارتقا','قبل از خرید، تغییر عددی تجهیزات و درصد هر ارتقا رو ببین.'],
+  ['Trophy','رکورد تازه','بعد از ثبت رکورد شخصی، اسم بازیکن‌هایی رو می‌بینی که از بهترین امتیازشون رد شدی.'],
+  ['Flashlight','موبایل','کیلومترشمار و هفت‌تیر بالا سمت چپ قرار گرفتن. هم‌زمان با حرکت می‌تونی چراغ پایین سمت چپ رو بزنی.']
  ])
 }
 act({weather:()=>setWeather((cfg.weather+1)%seasons.length),guide,changes,go:()=>launch(false),riders:()=>launch('rider'),garage:()=>launch(true),settings:()=>settings(),donate,full:async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{toast('تمام‌صفحه در این مرورگر در دسترس نیست')}},user:account,pause})
@@ -375,10 +374,31 @@ async function launch(shopMode,retry=false){
  finally{loading=false}
 }
 const specs=['حداکثر شتاب (متر بر مجذور ثانیه)','فرمان (متر بر ثانیه)','قدرت ترمز','جذب ضربه (درصد)','سرعت پاسخ فرمان','قدرت نور']
-function stat(i,n){
+function stat(i,n,raw=false){
  const gear=equipment(p,cfg.weather),r=p.equip[4]
  const values=[(10+gear.extraAccel+1.6*n)*(r===24?1.1:r===29?.94:1),(9+.6*n)*gear.steering,23+gear.extraBrake+3*n,100*(1-(1-.07*n)*gear.damage),(14+1.2*n)*gear.response,(cfg.weather===1?305:175)+38*n]
- return +values[i].toFixed(1)
+ return raw?values[i]:+values[i].toFixed(2)
+}
+function upgradeLabel(i){
+ const level=p.levels[i]
+ if(level===5)return 'سطح ۵ از ۵'
+ const before=stat(i,level),after=stat(i,level+1)
+ const delta=i===3?+(7*equipment(p,cfg.weather).damage).toFixed(2)+' واحد درصد کاهش آسیب':+((stat(i,level+1,true)/stat(i,level,true)-1)*100).toFixed(1)+'٪ بیشتر'
+ return 'سطح '+level+' از ۵ · '+delta+'<br><bdi dir="ltr">'+before+' → '+after+'</bdi>'
+}
+function compareGear(copy){
+ const changes=[]
+ for(const wx of new Set([cfg.weather,2,3])){
+  const now=equipment(p,wx),after=equipment(copy,wx)
+  const labels={hp:'جان',loss:wx===2?'افت سرعت برف':'افت سرعت کویر',extraAccel:'شتاب افزوده',extraSpeed:'سرعت افزوده',extraBrake:'ترمز افزوده',steering:'فرمان',response:'پاسخ فرمان',damage:'آسیب دریافتی'}
+  for(const [key,label] of Object.entries(labels)){
+   if(now[key]===after[key]||(wx!==cfg.weather&&key!=='loss')||(key==='loss'&&wx<2))continue
+   const show=v=>['loss','steering','response','damage'].includes(key)?+(100*v).toFixed(1)+'%':v
+   changes.push(label+' <bdi dir="ltr">'+show(now[key])+' → '+show(after[key])+'</bdi>')
+  }
+ }
+ if((copy.equip[2]===14)!==(p.equip[2]===14))changes.push('آسیب لبه <bdi dir="ltr">'+(p.equip[2]===14?'1 → 3':'3 → 1')+'</bdi>')
+ return changes.length?'<small>'+changes.join(' · ')+'</small>':''
 }
 let orbit=null
 overlay.addEventListener('pointerdown',e=>{
@@ -396,7 +416,9 @@ overlay.addEventListener('lostpointercapture',e=>{
 })
 function garage(tab=0,sel=null,scroll=0,page=0){
  const pages=garagePages[tab]
- const list=pages?pages[page][1]:tab===3?cast.map((_,j)=>19+j):tab===4?availableLooks(p.equip[4]):[34,35]
+ const ids=pages?pages[page][1]:tab===3?cast.map((_,j)=>19+j):tab===4?availableLooks(p.equip[4]):[34,35]
+ const weight=v=>v<6?price(p,v):shop[v][2]
+ const list=[...ids].sort((a,b)=>weight(a)-weight(b))
  const i=sel??list.find(id=>p.equip.includes(id))??list[0]
  const c=price(p,i),worn=p.equip.includes(i)||c===Infinity,copy=structuredClone(p)
  const group=Math.floor(page/3)
@@ -407,8 +429,8 @@ function garage(tab=0,sel=null,scroll=0,page=0){
  else copy.levels[i]=Math.min(5,p.levels[i]+1)
  id('model').hidden=true
  world.display(copy,tab===5?'chaser':tab===3||tab===4?'rider':'mount')
- id('display').innerHTML='<small>↔ برای چرخش ۳۶۰° بکشید</small><h2>'+shop[i][0]+'</h2>'+(i<6?'<span>'+specs[i]+'</span><b dir="ltr">'+stat(i,p.levels[i])+' → '+stat(i,copy.levels[i])+'</b>':'<span>'+shop[i][1]+'</span>')
- modal(tab<3?'گاراژ شترها':'انتخاب کاراکتر','<div class="line gold"><span>پول</span><b>'+fmt(p.money)+' '+icon('Coins')+'</b></div><div class="tabs">'+['شتر','تیونینگ','اکسسوری','سوار','ظاهر','بهادر'].map((l,j)=>(j<3)!==(tab<3)?'':'<button data-g="'+j+'" class="'+(j===tab?'on':'')+'">'+l+'</button>').join('')+'</div>'+subnav+'<div id="list">'+list.map(v=>'<button class="shoprow '+(v===i?'on':'')+'" data-view="'+v+'">'+icon('Eye')+'<span>'+shop[v][0]+'<small>'+(v<6?'سطح '+p.levels[v]+' از ۵':shop[v][1])+'</small></span><b>'+(p.equip.includes(v)?'فعال':price(p,v)===Infinity?'کامل':price(p,v)?fmt(price(p,v))+' '+icon('Coins'):'موجود')+'</b></button>').join('')+'</div><button id="order" class="red" '+(worn||c>p.money?'disabled':'')+'>'+(worn?(i<6?'به آخرین سطح رسیدی':'فعال'):c>p.money?'پول کافی نیست':c?'خرید · '+fmt(c):'انتخاب')+'</button>',menu)
+ id('display').innerHTML='<small>↔ برای چرخش ۳۶۰° بکشید</small><h2>'+shop[i][0]+'</h2>'+(i<6?'<span>'+specs[i]+'</span><b dir="ltr">'+stat(i,p.levels[i])+' → '+stat(i,copy.levels[i])+'</b>':'<span>'+shop[i][1]+'</span>'+compareGear(copy))
+ modal(tab<3?'گاراژ شترها':'انتخاب کاراکتر','<div class="line gold"><span>پول</span><b>'+fmt(p.money)+' '+icon('Coins')+'</b></div><div class="tabs">'+['شتر','تیونینگ','اکسسوری','سوار','ظاهر','بهادر'].map((l,j)=>(j<3)!==(tab<3)?'':'<button data-g="'+j+'" class="'+(j===tab?'on':'')+'">'+l+'</button>').join('')+'</div>'+subnav+'<div id="list">'+list.map(v=>'<button class="shoprow '+(v===i?'on':'')+'" data-view="'+v+'">'+icon('Eye')+'<span>'+shop[v][0]+'<small>'+(v<6?upgradeLabel(v):shop[v][1])+'</small></span><b>'+(p.equip.includes(v)?'فعال':price(p,v)===Infinity?'کامل':price(p,v)?fmt(price(p,v))+' '+icon('Coins'):'موجود')+'</b></button>').join('')+'</div><button id="order" class="red" '+(worn||c>p.money?'disabled':'')+'>'+(worn?(i<6?'به آخرین سطح رسیدی':'فعال'):c>p.money?'پول کافی نیست':c?'خرید · '+fmt(c):'انتخاب')+'</button>',menu)
  if(tab===3&&worn){
   id('order').insertAdjacentHTML('afterend','<button id="riderLooks">ظاهرهای '+shop[i][0]+'</button>')
   act({riderLooks:()=>garage(4)})
@@ -496,14 +518,14 @@ function losing(){
 
 async function finish(){
  setMode('end');id('finale').hidden=true;mask=0;playField('click',.4,.56)
- const best=p.best,pre=p.money
+ const pre=p.money
  log.push([s.t,0])
  let title=s.end==='caught'?'بهادر گرفتت!':'جون شتر تموم شد'
  modal(title,'در حال ثبت امتیاز…',null)
- let fail=false
- try{p=(await api('finish',{token,log})).p}catch(err){fail=true;toast(err.message)}
+ let fail=false,newBest=false,passed=[]
+ try{({p,newBest,passed}=await api('finish',{token,log}))}catch(err){fail=true;toast(err.message)}
  refresh()
- modal(title,'<div class="line"><b class="gold" style="font-size:30px">'+fmt(s.score)+'</b>'+(!fail&&s.score>=best+1?'رکورد جدید!':'امتیاز')+'</div><div class="row">مسافت <b>'+fmt(s.d)+' متر</b></div><div class="row">لایی و برخورد<b>'+s.near+' لایی · '+s.hit+' برخورد</b></div><div class="row">پول<b>'+(fail?'ذخیره نشد':fmt(p.money-pre)+' +')+'</b></div>'+buttons([['retry','دوباره بازی کن','red'],['back','منوی اصلی']]),menu)
+ modal(title,'<div class="line"><b class="gold" style="font-size:30px">'+fmt(s.score)+'</b>'+(newBest?'<strong class="bestNotice">رکورد شخصی تازه!</strong>':'امتیاز')+'</div>'+(passed.length?'<div class="passed">رکورد این بازیکن‌ها رو زدی<br>'+passed.map(n=>'<bdi>'+safe(n)+'</bdi>').join('، ')+'</div>':'')+'<div class="row">مسافت <b>'+fmt(s.d)+' متر</b></div><div class="row">لایی و برخورد<b>'+s.near+' لایی · '+s.hit+' برخورد</b></div><div class="row">پول<b>'+(fail?'ذخیره نشد':fmt(p.money-pre)+' +')+'</b></div>'+buttons([['retry','دوباره بازی کن','red'],['back','منوی اصلی']]),menu)
  act({retry:()=>launch(false,true),back:menu})
 }
 function showPop(txt){id('pop').textContent=txt;popUntil=elapsed+1150}
@@ -558,6 +580,8 @@ function updateMarkers(){
 }
 function event(k,o,source){
  dialogue.event(k,s)
+ if(k==='beamOff')updateBeam()
+ if(k==='forkBonus')popup({x:s.x},'+'+o,'gain','مسیر سخت رو تموم کردی!')
  if(k==='near'){popup(source,'+'+o,'gain','لایی کشیدی!');playField('click',.15,1.72)}
  if(k==='hit'){
   playField('fall',.81,.92+Math.random()*.14)
@@ -632,6 +656,19 @@ function renderStored(){
  area.innerHTML=s.stored.map((item,j)=>item===null?'':'<button data-use="'+j+'" aria-label="فعال کردن '+perks[item][0]+'">'+icon(perks[item][2])+perks[item][0]+(mobileControls?'':'<kbd>'+['R','T'][j]+'</kbd>')+'</button>').join('')
  for(const btn of area.children)btn.onclick=()=>useStored(+btn.dataset.use)
 }
+let strideAt=0,breathAt=0
+function chaseSound(t){
+ if(!cfg.pursuitFX||s.runnerGap>=10)return
+ const strength=clamp(1-s.runnerGap/10,0,1)
+ if(t>=strideAt){
+  playField('stride',.54*strength,.9+Math.random()*.19)
+  strideAt=t+clamp(345-s.v*6,158,309)
+ }
+ if(t>=breathAt){
+  playField('breathing',.48*strength,.93+Math.random()*.14)
+  breathAt=t+1480+440*(1-strength)
+ }
+}
 function updateHUD(){
  renderStored()
  id('score').textContent=fmt(s.score)
@@ -640,14 +677,15 @@ function updateHUD(){
  $('#speed i').style.transform='rotate('+(-135+270*clamp(kmh/160,0,1))+'deg)'
  if(!mobileControls)miniMap()
  tunnelHint()
- const label=s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
+ const junction=s.forks.find(f=>s.d>=f.start-50&&s.d<f.start)
+ const label=junction?(junction.risk>0?'راست • پاداش بیشتر | چپ • آسان':'راست • آسان | چپ • پاداش بیشتر'):s.tunnel?'تونل حلی ۷':roomNames[gateName(gateAt(s,s.d)?.kind)]||zones[zone(s)]
  if(mode==='play'&&locationLabel!==label){
   locationLabel=label
   id('place').textContent=label
   id('place').animate([{opacity:0},{opacity:.78,offset:.14},{opacity:.68,offset:.66},{opacity:0}],2900)
  }
  const times=[s.warning,s.penalty,s.protection,s.cool].map(Math.ceil)
- let key=[...times,s.hp,s.max,Math.ceil(s.gap),s.gap<20,s.bullets,...s.powers.map(Math.ceil)].join()
+ let key=[...times,s.hp,s.max,Math.floor(s.runnerGap*10),s.runnerGap<10,s.bullets,...s.powers.map(Math.ceil)].join()
  if(key===lastUI){
   for(const clock of id('active').querySelectorAll('[data-clock]')){
    const k=clock.dataset.clock
@@ -659,10 +697,10 @@ function updateHUD(){
  lastUI=key
  id('hp').innerHTML=icon('HeartPulse')+' '+s.hp+' / '+s.max;id('meter').max=s.max;id('meter').value=s.hp
  id('bullets').innerHTML='<img src="art/gun.webp" width="42">'+s.bullets+' / 7'
- id('pursuit').hidden=s.gap>=20
- id('pursuit').innerHTML=icon('Footprints')+'<span>بهادر · '+Math.max(0,Math.ceil(s.gap))+' متر</span><meter aria-label="فاصله از رسولی" min="0" max="20" value="'+clamp(s.gap,0,20)+'"></meter>'
- if(s.gap<9&&!danger){playField('click',.65,.54)}
- danger=s.gap<(danger?12:9);hud.classList.toggle('danger',danger)
+ id('pursuit').hidden=s.runnerGap>=10
+ id('pursuit').innerHTML=icon('Footprints')+'<span>بهادر · '+(Math.max(1,Math.floor(s.runnerGap*10))/10).toFixed(1)+' متر</span><meter aria-label="فاصله از رسولی" min="0" max="10" value="'+clamp(s.runnerGap,0,10)+'"></meter>'
+ if(s.runnerGap<7&&!danger){playField('click',.65,.54)}
+ danger=s.runnerGap<(danger?10:7);hud.classList.toggle('danger',danger)
  id('alarmText').textContent='بهادر نزدیکه!'
  id('pursuit').style.color=danger?'#ff756b':'white'
  id('active').innerHTML=effectList()
@@ -675,12 +713,14 @@ function updateBeam(){
 }
 function cycleBeam(){
  if(mode!=='play')return
+ s.lightOut=0
  s.beam=(s.beam+1)%3
  updateBeam()
  showPop('چراغ شتر · '+beams[s.beam])
  playField('click',.28,1.15)
 }
-id('beam').onclick=cycleBeam
+id('beam').onpointerdown=e=>{e.preventDefault();e.stopPropagation();cycleBeam()}
+id('beam').onclick=e=>{if(!e.detail)cycleBeam()}
 function tunnelHint(){
  const hint=id('tunnelHint')
  const next=s.tunnels.find(t=>t.start>s.d)
@@ -699,7 +739,9 @@ function touch(){
  if(!enabled){id('pad').replaceChildren();return}
  id('pad').innerHTML=(cfg.drag?[1,0]:[2,3,1,0]).map(j=>'<button data-key="'+j+'" aria-label="'+keyNames[j]+'" class="'+(j===0?'gas pedal':j===1?'brake pedal':'')+'">'+(j<2?keyNames[j]:icon(j===2?'ChevronLeft':'ChevronRight'))+'</button>').join('')
  id('pad').querySelectorAll('button').forEach(n=>{
- const bit=1<<n.dataset.key;n.onpointerdown=e=>{n.setPointerCapture(e.pointerId);mask|=bit};n.onlostpointercapture=n.onpointerup=n.onpointercancel=()=>mask&=~bit
+ const bit=1<<n.dataset.key,held=new Set()
+ n.onpointerdown=e=>{e.preventDefault();n.setPointerCapture(e.pointerId);held.add(e.pointerId);mask|=bit}
+ n.onlostpointercapture=n.onpointerup=n.onpointercancel=e=>{held.delete(e.pointerId);if(!held.size)mask&=~bit}
  })
 }
 const idx=c=>Math.max(cfg.keys.indexOf(c),['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].indexOf(c))
@@ -772,7 +814,7 @@ function frame(t){
  if(s.mask!==controls)log.push([s.t,controls])
  step(s,controls,event);acc-=1000/60
  }
- if(!s.end&&!s.cards){updateDJ();dialogue.update(s,audioDelta,mode)}
+ if(!s.end&&!s.cards){chaseSound(t);updateDJ();dialogue.update(s,audioDelta,mode)}
  if(s.d>stepAt){
  playField('hoof'+(hoof++%3),.24,.87+Math.random()*.21)
  if(cfg.weather===1&&cfg.flicker&&Math.floor(s.d/2.42)%16===5&&!([1,4,8].includes(zone(s))))playField('click',.26,.87,true)
@@ -814,6 +856,13 @@ function miniMap(){
  }
  line(0,'#3d464b',142);line(-5.13,'#d9cfaa',2);line(5.13,'#d9cfaa',2)
  a.setLineDash([5,7]);for(let l of [-1.6,1.6])line(l,'#b6bdc6',1.6);a.setLineDash([])
+ for(const f of s.forks){
+  for(const side of [-1,0,1]){
+   a.beginPath()
+   for(let dz=Math.max(-40,f.start-s.d);dz<=Math.min(94,f.end-s.d);dz+=2)a.lineTo(x(dz,side*2.5),y(dz))
+   a.lineWidth=side?5:10;a.strokeStyle=!side?'#151c23':side===f.risk?'#ed9758':'#65dcaf';a.stroke()
+  }
+ }
  for(let o of s.items.concat(s.bikes)){
  if(o.kind==='goli'&&o.bikeX==null)continue
  let dz=o.kind==='goli'?bikeDistance(o,s):o.d-s.d
@@ -835,6 +884,6 @@ function miniMap(){
  }
  let h=x(0,s.x)
  a.fillStyle='white';a.beginPath();a.moveTo(h,130);a.lineTo(h+10,151);a.lineTo(h,147);a.lineTo(h-10,151);a.fill()
- a.fillStyle='#df8bff';a.beginPath();a.arc(x(-s.gap,s.x),y(-s.gap),7,0,7);a.fill()
+ a.fillStyle='#df8bff';a.beginPath();a.arc(x(-s.runnerGap,s.x),y(-s.runnerGap),7,0,7);a.fill()
  a.font='bold 19px V';a.textAlign='center';a.fillStyle='#f1d399';a.fillText('۱۰۵',37,28)
 }

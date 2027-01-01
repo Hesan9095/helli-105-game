@@ -35,7 +35,7 @@ export const cast=[
  ['moza','ممرضا','۶ امتیاز اضافه برای هر لایی',390],
  ['rahim','رحیم','۱۰٪ شتاب بیشتر',540],
  ['khadem','خادم','۱۲٪ زمان بیشتر برای توربو، آهن‌ربا و حرکت آهسته',430],
- ['goli','گلی','۸٪ سرعت بیشتر در حرکت جانبی',460],
+ ['goli','گلی','۸٪ سرعت بیشتر در حرکت جانبی',0],
  ['mehrshad','مهرشاد','لقب «سیاه» · ۳٪ کاهش سرعت عادی بهادر',560],
  ['mashhadi','مشهدی','۱۰٪ آسیب کمتر، ۴٪ فرمان سنگین‌تر',480],
  ['qandi','قندی','۳ جان با هر هفت‌تیر، ۶٪ شتاب کمتر',420]
@@ -44,13 +44,13 @@ export const names=Object.fromEntries([...cast.map(([a,b])=>[a,b]),['adam','ره
 export const shop=[
 ['شتاب',150,5],['فرمان',140,5],['ترمز',100,5],['زره',200,5],['چسبندگی',130,5],['نور چشم',90,5],
 ['خاکی','شتر پایه',0,0x985732],['بادپا','۵ جان اضافه',750,0xd39859],['شبگرد','۱۰ جان اضافه',1400,0x473d3c],['سلطان','۲۰ جان اضافه',3200,0xe6cfac],
-['زرشکی','زین سنتی',0,0x971f26],['فیروزه','۴٪ فرمان سریع‌تر',160,0x138794],['طلایی','۸٪ پاسخ سریع‌تر فرمان',380,0xe89c31],
-['سم طبیعی','سم شتر',0,0x39271f],['سم فولادی','آسیب لبه از ۳ به ۱ جان',120,0x90979c],['سم برنجی','۶ واحد ترمز بیشتر',200,0xc5914d],
+['زرشکی','زین سنتی',0,0x971f26],['فیروزه','۴٪ فرمان سریع‌تر',215,0x138794],['طلایی','۸٪ پاسخ سریع‌تر فرمان',380,0xe89c31],
+['سم طبیعی','سم شتر',0,0x39271f],['سم فولادی','آسیب لبه از ۳ به ۱ جان',210,0x90979c],['سم برنجی','۶ واحد ترمز بیشتر',200,0xc5914d],
 ['ساده','تجهیزات',0],['تاج','افت سرعت کویر از ۸٪ به ۳٪',550],['کلاه','افت سرعت برف از ۸٪ به ۳٪',300],
  ...cast.map(([k,n,d,c])=>[n,d,c]),
- ['لباس اصلی','ظاهر اختصاصی سوار',0],['تیم حلی','پیراهن ورزشی زرشکی',55],['زمستونی','کاپشن آبی و شال',75],['بچگی کیا','ویژهٔ کیا',45],
- ['ریش‌دار','رسولی',0],['بدون ریش','رسولی',10],
- ['پای ساده','پای شتر',0],['ساق‌بند','۳ واحد شتاب بیشتر',145],['پابند بادپا','۲ متر بر ثانیه سرعت بیشتر',245]]
+ ['لباس اصلی','ظاهر اختصاصی سوار',0],['تیم حلی','پیراهن ورزشی زرشکی',240],['زمستونی','کاپشن آبی و شال',360],['بچگی کیا','ویژهٔ کیا',295],
+ ['ریش‌دار','رسولی',0],['بدون ریش','رسولی',450],
+ ['پای ساده','پای شتر',0],['ساق‌بند','۳ واحد شتاب بیشتر',275],['پابند بادپا','۲ متر بر ثانیه سرعت بیشتر',420]]
 // Appearance IDs are appended so saved item IDs keep their meaning.
 const looks=[
  ['rasool','موهای کنارزده','part'],['rasool','موی کوتاه و عینک تیره','short tint'],
@@ -92,13 +92,13 @@ function catalog(place,rows){
 }
 const breeds=catalog(0,[['بلوچی','۱۲ جان اضافه',1720,0xb97546],['ترکمن','۱۵ جان اضافه',2150,0x6c4431],['دوکوهان','۲۵ جان اضافه',4100,0xad8253]])
 const armor=catalog(8,[['بدون زره','بدون افزایش جان',0],['زره مسی','۸ جان اضافه',540,0xac643a],['زره شاهی','۱۶ جان اضافه',1180,0xd9aa4b]])
-const cloth=catalog(9,[['بدون پارچه','زین ساده',0],['گلیم پشمی','۳٪ پاسخ سریع‌تر فرمان',145,0xbc4235],['مخمل','۵٪ پاسخ سریع‌تر فرمان',250,0x2c8485]])
+const cloth=catalog(9,[['بدون پارچه','زین ساده',0],['گلیم پشمی','۳٪ پاسخ سریع‌تر فرمان',175,0xbc4235],['مخمل','۵٪ پاسخ سریع‌تر فرمان',250,0x2c8485]])
 const rings=catalog(10,[['بدون خلخال','پای ساده',0],['خلخال نقره','۳٪ آسیب کمتر از مانع و موتور',210,0xc5d7e7],['خلخال زرین','۵٪ آسیب کمتر از مانع و موتور',390,0xf6bd47]])
-const wrap=catalog(11,[['بدون سربند','سر ساده',0],['سربند کتان','افت سرعت برف و کویر ۱ واحد درصد کمتر',130,0x1b9a9d],['سربند ابریشم','افت سرعت برف و کویر ۲ واحد درصد کمتر',245,0xc94b35]])
+const wrap=catalog(11,[['بدون سربند','سر ساده',0],['سربند کتان','افت سرعت برف و کویر ۱ واحد درصد کمتر',175,0x1b9a9d],['سربند ابریشم','افت سرعت برف و کویر ۲ واحد درصد کمتر',245,0xc94b35]])
 const paints=catalog(12,[['رنگ نژاد','رنگ اولیه',0],...['شنی','برفی','شبق','حنایی','مسی','خاکستری','کرم'].map((name,i)=>[name,'رنگ دائمی برای همهٔ نژادها',180,[0xe0ac65,0xfff6e1,0x35313b,0x9d442a,0xc97c40,0x979795,0xf2d29c][i]])])
 const hooves=catalog(2,[['سم سبک','۱ متر بر ثانیه سرعت بیشتر',240,0xf2dc98],['سم چابک','۲ واحد شتاب بیشتر',180,0xb95d45]])
 const headwear=catalog(3,[['تاج خورشید','افت سرعت کویر از ۸٪ به ۱٪',760],['کلاه پشمی','افت سرعت برف از ۸٪ به ۱٪',760]])
-const pads=catalog(7,[['پابند کتانی','۲ واحد ترمز بیشتر',100]])
+const pads=catalog(7,[['پابند کتانی','۲ واحد ترمز بیشتر',165]])
 export const garagePages=[
  [['نژاد',[6,7,8,9,...breeds]],['رنگ',paints]],
  [['تیونینگ',[0,1,2,3,4,5]]],
@@ -111,10 +111,15 @@ export function upgrade(p){
  p.equip[idx]??=v
  if(!p.owned.includes(v))p.owned.push(v)
  }
+ if(!p.owned.includes(26))p.owned.push(26)
+ if(!p.goliDefault){
+  if(p.equip[4]===19)selectRider(p,26)
+  p.goliDefault=true
+ }
  return p
 }
 export function fresh(){return upgrade({best:0,last:0,money:0,levels:[0,0,0,0,0,0],owned:[6,10,13,16],equip:[6,10,13,16]})}
-export function price(p,i){return i<6?p.levels[i]<5?shop[i][1]*(1+p.levels[i]):Infinity:p.owned.includes(i)?0:shop[i][2]}
+export function price(p,i){return i<6?p.levels[i]<5?shop[i][1]*[1,2,4,7,12][p.levels[i]]:Infinity:p.owned.includes(i)?0:shop[i][2]}
 export function buy(p,i){
  if(!Number.isInteger(i)||!shop[i])return false
  upgrade(p)
@@ -145,7 +150,7 @@ export function start(p,seed,weather=0){
  upgrade(p)
  const rider=cast[p.equip[4]-19][0],gear=equipment(p,weather),hp=gear.hp
  let s={weather,gear,stored:[null,null],rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1000,
- beam:0,runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:3.2,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
+ beam:0,lightOut:0,shots:0,repulsedUntil:0,forks:[],runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:3.2,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
  fill(s);return s
 }
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
@@ -201,7 +206,7 @@ for(const [kind,scale] of Object.entries(obstacleScale)){
 const minor=new Set(['trash','files','papers','phone','laptop','modem','cola','malt','doogh'])
 export const bikeDistance=(o,s)=>o.raceDistance??o.d-s.d
 // Cameos use a separate sequence to leave obstacle placement and score replays unchanged.
-const vignettes=['greeting','nap','laughter','code','fitness']
+const vignettes=['greeting','nap','laughter','code','fitness','bluetooth','volley']
 function placeEncounter(s,left,right,index){
  const roll=(Math.imul(index+17,2654435761)^s.route)>>>0
  const d=8*Math.round((left+(right-left)*(.42+.16*((roll>>>8)&255)/255))/8)
@@ -247,7 +252,8 @@ function race(s,o,dt,emit){
   if(item.safe!==laneId&&!(item.wave&&Math.sign(item.x)===side))return min
   return Math.min(min,Math.abs(item.d-s.d-o.raceDistance))
  },Infinity)
- const yieldAmount=clamp((14-clearance)/9,0,1)
+ const split=s.forks.find(f=>s.d>=f.start-38&&s.d<f.end+20)
+ const yieldAmount=split?clamp(Math.min(s.d-split.start+38,split.end+20-s.d)/12,0,1):clamp((14-clearance)/9,0,1)
  o.bikeX=side*Math.max(Math.abs(o.bikeX),3+2.06*yieldAmount)
  const near=Math.abs(o.raceDistance)<2.15&&Math.abs(o.bikeX-s.x)<1.06
  if(near&&!o.contact&&!s.cool){
@@ -283,10 +289,27 @@ export function fill(s){
   const end=start+240+40*((s.route+i)%3)
   s.tunnels.push({start,end})
   s.side=end+52
- }else placeEncounter(s,left,s.side,i)
+ }else {
+  placeEncounter(s,left,s.side,i)
+  if(i%4===0){
+   const risk=((s.route>>>((i/4)%31))&1)?1:-1
+   s.forks.push({start:left+49,end:left+133,risk})
+  }
+ }
  }
  while(s.next<s.d+240){
  const d=s.next,stage=Math.min(1,d/1400),prior=s.safe
+ const fork=s.forks.find(f=>d>=f.start-24&&d<f.end+25)
+ if(fork){
+  const {start,risk,end}=fork
+  // Keep an open shoulder in each half and time to cross back after the merge.
+  const safe=1-risk
+  add('bin',start+19,3.78*risk,{fork:true,angle:0,safe})
+  add('phone',start+48,1.35*risk,{fork:true,angle:0,safe})
+  add('gun',start+69,3.2*risk,{fork:true,safe})
+  s.safe=1;s.next=end+25
+  continue
+ }
  if(rand(s)<.52+stage*.29)s.safe=prior===1?(rand(s)<.5?0:2):1
  const others=[0,1,2].filter(i=>i!==s.safe)
  if(rand(s)<.5)others.reverse()
@@ -313,6 +336,7 @@ export function fill(s){
  s.next+=gap
  }
  if(s.encounters.length&&s.encounters[0].d<s.d-20)s.encounters=s.encounters.filter(o=>o.d>s.d-20)
+ if(s.forks[0]?.end<s.d-24)s.forks.shift()
  if(s.tunnels[0]?.end<s.d-24)s.tunnels.shift()
  s.bikes=s.bikes.filter(o=>o.sprint?o.raceDistance<145:o.d+o.length+150>s.d)
  s.items=s.items.filter(o=>o.d>s.d-42)
@@ -410,6 +434,9 @@ export function step(s,m,emit=()=>{}){
   s.shot--
   if(s.shot===52){
    s.gap=Math.min(43,s.gap+16)
+   s.shots++
+   const tunnel=s.tunnels.find(o=>s.d>=o.start&&s.d<o.end)
+   if(tunnel)s.repulsedUntil=tunnel.end
    if(b[24])s.protection=7
    emit('shot')
   }
@@ -447,17 +474,29 @@ export function step(s,m,emit=()=>{}){
  }else if(Math.abs(s.x)<bound-.38||(!freeSteer&&steer*s.edge<=0))s.edge=0
  s.score+=move*(b[12]?2:1)*(s.weather===2||s.weather===3?1.06:1)
  s.mask=m
- s.tunnel=inTunnel(s)
+ for(const f of s.forks){
+  if(s.d>=f.start&&s.d<f.end){
+   f.choice??=Math.abs(s.x)<.25?-f.risk:Math.sign(s.x)
+   const edge=.98*clamp(Math.min(s.d-f.start,f.end-s.d)/6,0,1)
+   if(s.x*f.choice<edge){s.vx=0;s.x=f.choice*edge}
+  }else if(old<f.end&&s.d>=f.end&&f.choice===f.risk){
+   s.score+=80;emit('forkBonus',80)
+  }
+ }
+ const inside=inTunnel(s)
+ if(s.tunnel&&!inside)s.lightOut=s.t+60
+ if(s.lightOut&&s.t>=s.lightOut){s.lightOut=0;s.beam=0;emit('beamOff')}
+ s.tunnel=inside
  const nextTunnel=s.tunnels.find(t=>t.end>s.d)
  const distance=nextTunnel?nextTunnel.start-s.d:Infinity
  s.approach=clamp(1-distance/100,0,1)
- let pursuit=(5.8+21.8*pace)*(s.rider==='mehrshad'?.97:1)
+ let pursuit=(2.85+22.7*pace)*(s.rider==='mehrshad'?.97:1)
  if(s.approach>0){
-  const closing=s.gap>17?Math.max(8,s.v*.48)*s.approach:0
-  const pressure=s.tunnel?.46:0
+  const closing=s.gap>4.8?Math.max(7,s.v*.72)*s.approach:0
+  const pressure=s.tunnel&&s.gap>2.4?.095:0
   pursuit=Math.max(Math.min(pursuit,15),s.v+closing+pressure)
  }
- pursuit=Math.min(39,pursuit)
+ pursuit=Math.min(s.d<s.repulsedUntil?s.v:39,pursuit)
  if(s.shot>52)pursuit=0
  s.gap=Math.min(s.gap>32?43:32,s.gap+(s.v-pursuit)*dt*(s.v>pursuit?.18:.86))
  s.runnerGap+=clamp(s.gap-s.runnerGap,-dt*16,dt*19)

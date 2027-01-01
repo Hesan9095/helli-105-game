@@ -816,3 +816,24 @@ body.mobile[data-mode=play] #radio.expanded #controls{position:absolute;top:43px
  .mobile #hud:has(#specials button+button) #active{top:calc(var(--edge) + 47px)}
  .mobile #hud #caption,.mobile #hud.touch:is(.sliding,:not(.sliding)) #caption{font-size:15px;min-height:38px;padding:3px 4px var(--base)}
 }
+
+/* Keep the thumb controls apart from captions and the upper instrument cluster. */
+.bestNotice,.passed{font-weight:900;color:#7dffd5;font-size:clamp(20px,3.6vw,27px);text-shadow:0 0 14px #3adbb447}
+.passed{max-height:23dvh;overflow:auto;padding:8px;color:#ffdc81;overflow-wrap:anywhere}
+.mobile #hud{--dial:clamp(76px,min(24vw,13dvh),110px);--pedalY:calc(var(--base) + 64px);--buffY:calc(var(--edge) + var(--dial) + 42px)}
+.mobile #hud #speed,.mobile #hud:has(#pursuit:not([hidden])) #speed{inset:var(--edge) auto auto 3%;width:var(--dial);transform:none}
+.mobile #hud #bullets{inset:calc(var(--edge) + var(--dial) + 3px) auto auto 3%;width:var(--dial);border:1px solid #eac37788;border-radius:12px;background:#10201ec9}
+.mobile #hud #specials{inset:var(--buffY) auto auto 3%}
+.mobile #hud #active{top:var(--buffY);max-height:30dvh;overflow-y:auto}
+.mobile #hud:has(#specials button) #active{top:calc(var(--buffY) + 47px)}
+.mobile #hud:has(#specials button+button) #active{top:calc(var(--buffY) + 94px)}
+.mobile #hud #beam,.mobile #hud.touch:not(.sliding) #beam{inset:auto auto var(--pedalY) 3%;transform:none;height:clamp(62px,10dvh,90px);touch-action:none;z-index:6}
+.mobile #hud #pad button{touch-action:none;user-select:none}
+.mobile #hud.touch:not(.sliding) #pad button:not(.pedal){position:relative;bottom:clamp(72px,12dvh,102px)}
+@media(min-aspect-ratio:1/1){
+ .mobile #hud{--dial:clamp(62px,20dvh,86px);--pedalY:calc(var(--base) + 40px)}
+ .mobile #hud #specials{inset:var(--edge) auto auto calc(4% + var(--dial))}
+ .mobile #hud #specials button{max-width:13vw}
+ .mobile #hud #active,.mobile #hud:has(#specials button) #active,.mobile #hud:has(#specials button+button) #active{top:calc(var(--edge) + 60px);left:calc(4% + var(--dial));max-width:19vw}
+ .mobile #hud.touch:not(.sliding) #pad button:not(.pedal){bottom:0;left:82px}
+}

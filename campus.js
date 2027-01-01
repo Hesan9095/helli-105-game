@@ -83,7 +83,12 @@ function classroom(g){
   if(i<14)box(damage,0x742628,x,y-.27,-7.15,.023,.34+hash(i)*.45,.012)
  }
  for(let i=0;i<15;i++)box(damage,0x76614c,(hash(i*174)-.5)*8,.11,-2-hash(i*35)*4,.65,.16,.28).rotation.y=i*1.6
- tag(school,'امتحان فصل سوم',0,2.65,-7.32,6.5,2.38,'#154035','#dddac0')
+ const lessons=[
+  'نصب سیستم‌عامل ویندوز','مدیریت فایل‌ها در لینوکس','تولید محتوای الکترونیک','الگوریتم و روندنما','طراحی گرافیکی با رایانه',
+  'طراحی جدول در پایگاه داده','پرس‌وجو با SQL','طراحی صفحه با HTML','قالب‌بندی با CSS','برنامه‌نویسی سمت سرور',
+  'کابل‌کشی شبکه','پیکربندی شبکهٔ بی‌سیم','نصب سرویس‌های شبکه','امنیت شبکه','تجارت الکترونیک'
+ ].map((title,i)=>sign(['دهم','یازدهم','دوازدهم'][Math.floor(i/5)]+'  •  '+title,'#123f36','#f7eccf',42))
+ const lesson=mesh(g,plane,lessons[0],0,2.65,-7.08,5.3,1.36,1)
  for(let i of [-1,0,1])for(let j=0;j<2;j++){
  const set=group(school,3.4*i,.1,-1.92-2.55*j)
  desk(set,0,2.39)
@@ -114,7 +119,7 @@ function classroom(g){
  box(wash,0xb8c1b8,i*2,1.67,-6.25,.12,.12,.41)
  }
  for(let o of [g,school,office,wash,damage])fuse(o)
- return (idx,z)=>{back.material=wallMats[z*2+1];board.material=labels[idx];damage.visible=idx===4;wash.visible=idx===19;school.visible=idx<15&&idx!==4;office.visible=idx>=15&&idx!==19}
+ return (idx,z)=>{back.material=wallMats[z*2+1];board.material=labels[idx];lesson.visible=idx<15;if(lesson.visible)lesson.material=lessons[idx];damage.visible=idx===4;wash.visible=idx===19;school.visible=idx<15&&idx!==4;office.visible=idx>=15&&idx!==19}
 }
 // The dune profile repeats on the same 26-tile cycle as the road mesh.
 function desertTile(g,i){
@@ -323,7 +328,8 @@ export function chunk(i){
   floor.material=tunnelFloor
   return false
  }
- const on=lamps.visible&&(gate||sec.lit)&&!(cfg.flicker&&sin(t*2.7+n)>.91&&cos(t*46)>.1)
+ const outage=cfg.weather===1&&cfg.flicker&&s.storm>.3&&sin(t*6+n*.4)>.42
+ const on=!outage&&lamps.visible&&(gate||sec.lit)&&!(cfg.flicker&&sin(t*2.7+n)>.91&&cos(t*46)>.1)
  tube.material=on?ice:metal;halo.visible=!!on
  return on&&hall.visible
  }}
@@ -624,7 +630,7 @@ export function encounter(kind){
  const snores=[]
  const pair=kind==='greeting'||kind==='laughter'
  const seated=kind==='nap'||kind==='code'
- const names={greeting:['kia','abbas'],laughter:['mehrshad','abtin'],code:['rahim'],nap:['moza'],fitness:['goli']}
+ const names={greeting:['kia','abbas'],laughter:['mehrshad','abtin'],code:['rahim'],nap:['moza'],fitness:['goli'],bluetooth:['abtin'],volley:['mehrshad']}
  for(const [i,name] of names[kind].entries()){
   const actor=human(g,name,30,seated?'seat':'stand')
   actors.push(actor)
@@ -656,6 +662,22 @@ export function encounter(kind){
    box(g,0x9d4131,0,.942,.52,.71,.03,.44)
   }
  }
+ let ball
+ if(kind==='volley'){
+  ball=group(g)
+  egg(ball,0xffedb2,0,0,0,.18,.18,.18)
+  for(const j of [-1,1])egg(ball,0x1857bd,.084*j,0,0,.049,.166,.166)
+  fuse(ball)
+ }
+ if(kind==='bluetooth'){
+  const phone=group(actors[0].limbs[0].fore,0,-.32,.03)
+  box(phone,ink,0,0,0,.17,.29,.035)
+  for(const side of [-1,1])tag(phone,'♫',0,0,.021*side,.16,.26,'#102868','#78f6ff',95)
+  for(const j of [-1,1]){
+   box(g,ink,j*.82,.46,0,.52,.92,.49)
+   for(const y of [.29,.69])egg(g,0x437fbd,j*.82,y,.25,.18,.18,.047)
+  }
+ }
  if(kind==='fitness'){
   for(const {fore} of actors[0].limbs){
    const weight=group(fore,0,-.28,0)
@@ -672,7 +694,19 @@ export function encounter(kind){
   const tap=Math.min(1,.78+.33*cos(t*4))
   for(const [i,a] of actors.entries()){
    a.animate(t)
-   if(kind==='greeting'){
+   if(kind==='volley'){
+    const reach=Math.max(0,cos(t*3))
+    ball.position.set(.27+.75*(1-reach),1.95+Math.sin(t*3)*.7,1.35-1.04*cos(t*3))
+    ball.rotation.z=t*6
+    a.h.rotation.x=-.34*sin(t*3)
+    a.limbs[1].arm.rotation.x=-1.1-reach*1.78
+    a.limbs[1].fore.rotation.x=-.39
+   }else if(kind==='bluetooth'){
+    a.h.rotation.z=.14*sin(t*6)
+    a.limbs[0].arm.rotation.x=-.97
+    a.limbs[0].fore.rotation.x=-1.28
+    a.limbs[1].arm.rotation.x=-1.91+.55*sin(t*5)
+   }else if(kind==='greeting'){
     // Facing each other, the raised palms meet on the same side.
     a.h.rotation.y=.04*sin(3*t)
     const {arm,fore}=a.limbs[i]

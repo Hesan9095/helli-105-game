@@ -32,7 +32,7 @@ for(const [style,{character,details}] of Object.entries(lookOptions)){
  const rider={rider:character,glasses}
  assert.equal(riderOptions('impact',rider).includes(5),glasses)
  assert.equal(riderOptions('impact',rider).includes(7),character==='rasool')
- assert.equal(riderOptions('gun',rider).includes(9),character==='rasool')
+ assert.equal(riderOptions('riding',rider).includes(9),character==='rasool')
 }
 q.turn={start:0,side:1,answer:true}
 advance(430)
@@ -94,10 +94,10 @@ for(const wide of [true,false]){
  assert.equal(s.hp<100,wide)
 }
 console.log('PASS: dialogue playback, cooldowns, radio gain, look-back, conditional subtitles, chest, finale, stale events and lane width')
-const common=['start','danger','impact','gun','caught','wreck','reward','riding']
+const common=['third','warning','fire','answer','start','danger','impact','gun','caught','wreck','reward','riding']
 for(const {character:rider} of Object.values(lookOptions)){
  for(const glasses of [true,false]){
-  const ids=common.flatMap(event=>riderOptions(event,{rider,glasses}))
+  const ids=[...new Set(common.flatMap(event=>riderOptions(event,{rider,glasses})))].sort((a,b)=>a-b)
   assert.deepEqual(ids,lines.rasool.map((_,i)=>i).filter(i=>
    (i!==5||glasses)&&(rider==='rasool'||![0,1,7,9,24].includes(i))))
  }
@@ -114,7 +114,7 @@ advance(10)
 assert.match(caption,/^گلی:/)
 assert(playing.src.includes('/rider-goli-'))
 q.reset()
-for(const v of [5,25,36])for(const [scene,options] of Object.entries({greeting:[20],nap:[17],laughter:[19,36],code:[43],fitness:[13,14]})){
+for(const v of [5,25,36])for(const [scene,options] of Object.entries({greeting:[20],nap:[17],laughter:[19,36],code:[43],fitness:[13,14],bluetooth:[42,31],volley:[38,16]})){
  q.reset()
  s.v=v
  s.d=0
@@ -127,7 +127,8 @@ for(const v of [5,25,36])for(const [scene,options] of Object.entries({greeting:[
  assert(q.visited.has(-2))
  playing.onended()
  advance(500)
- assert(!playing)
+ assert.equal(q.current.event,'answer')
+ assert(playing.src.endsWith('/rider-goli-23.mp3'))
 }
 q.reset()
 s.encounters=[]
@@ -147,7 +148,7 @@ for(let i=0;i<10;i++)step(s,1,k=>{if(k==='hit'){q.event(k,s);hits++}})
 assert.equal(hits,1)
 assert.equal(s.items[0].hitFrame,1)
 assert(!q.pending.length)
-console.log('PASS: conditional rider lists, five encounters at three speeds, glance timing, pedestrian hit')
+console.log('PASS: conditional rider lists, seven encounters at three speeds, glance timing, pedestrian hit')
 q.reset()
 s=start(fresh(),23)
 s.items=[{kind:'gun',x:0,d:.01,id:500}]
@@ -157,8 +158,9 @@ q.ordinary=1e6
 let shots=0
 for(let i=0;i<33;i++)step(s,1,k=>{q.event(k,s);if(k==='shot')shots++})
 assert.equal(shots,1)
+advance(10)
 assert.equal(q.current.event,'riderShot')
-assert(playing.src.endsWith('/tagh1.mp3'))
+assert.match(playing.src,/rider-goli-(10|25)\.mp3$/)
 const voice=playing
 q.hold(true,s)
 assert(!playing)
@@ -204,3 +206,29 @@ q.nextLook=Infinity
 advance(19000)
 assert.equal(q.current.k,'rasooli')
 console.log('PASS: rotating classroom clips, plain captions and late chase dialogue')
+
+for(let i=0;i<4;i++)assert(DIALOGUE_FILES.includes('kia-'+i))
+q.reset()
+s=start(fresh(),5)
+s.items=[];s.encounters=[]
+q.ordinary=Infinity
+s.bullets=5;q.event('gun',s);advance(50)
+assert(!playing)
+s.bullets=6;q.event('gun',s);advance(50)
+assert(playing.src.endsWith('rider-goli-8.mp3'))
+const six=playing
+s.shots=3;q.event('shot',s);advance(60)
+assert.equal(six,playing)
+six.onended();advance(330)
+assert([10,25].includes(q.current.i))
+playing.onended();advance(330)
+assert.equal(q.current.i,11)
+playing.onended()
+q.event('mashhadi',s);advance(330)
+assert.equal(q.current.i,15)
+playing.onended()
+q.event('chest',s);q.event('reward',s);advance(330)
+assert.equal(q.current.k,'kia')
+playing.onended();advance(330)
+assert([18,19,20].includes(q.current.i))
+console.log('PASS: six guns, uninterrupted third shot, penalty and immediate chest selection')

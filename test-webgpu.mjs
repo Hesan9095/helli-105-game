@@ -45,7 +45,7 @@ const p=fresh()
 try{
  await view.init(canvas)
  for(let n=0;n<24;n++){
-  const seed=n*10171,settings={quality:n%3,weather:n%3}
+  const seed=n*10171,settings={quality:n%3,weather:n%4}
   globalThis.innerWidth=n%3===0?398:1024
   globalThis.innerHeight=n%3===0?846:640
   // Repeat the same loadout first to reproduce the original failure.

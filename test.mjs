@@ -33,7 +33,16 @@ for(let i=0;i<2;i++){
  }
  assert(s.end);assert(s.d>2300);assert(log.filter(a=>a[1]>=32).length>=3);log.push([s.t,0]);db.exec('UPDATE players SET started=0')
  console.log('ending',s.end,s.t,s.d,s.score)
+ if(!i){
+  for(const [nick,points,guest] of [['first',1,0],['second',1000,0],['tied',Math.floor(s.score),0],['visitor',2,1]]){
+   db.prepare("INSERT INTO accounts(uid,handle,guest) VALUES(?,?,?)").run(nick,nick,guest)
+   db.prepare("INSERT INTO players(uid,nick,best,profile) VALUES(?,?,?,?)").run(nick,nick,points,'{}')
+  }
+ }
  let data=await call('finish',{token,log});assert.equal(data.p.last,Math.floor(s.score))
+ assert.equal(data.newBest,true)
+ assert.deepEqual(data.passed,i?[]:['second','first'])
+ db.exec("DELETE FROM accounts WHERE uid IN ('first','second','tied','visitor'); DELETE FROM players WHERE uid IN ('first','second','tied','visitor')")
  await call('finish',{token,log},400)
  if(data.p.money>=90)assert((await call('buy',{i:5})).p.levels[5]===1)
 }
@@ -93,7 +102,7 @@ let wreck=start(fresh(),103)
 wreck.items=[{kind:'locker',x:0,d:.02,id:0}];wreck.hp=1;step(wreck,1);assert.equal(wreck.end,'wreck')
 
 const legacy=upgrade({owned:[6,7,10,13,16],equip:[7,10,13,16],money:825,best:1459})
-assert.deepEqual(legacy.equip.slice(0,8),[7,10,13,16,19,30,34,36])
+assert.deepEqual(legacy.equip.slice(0,8),[7,10,13,16,26,30,34,36])
 assert.equal(legacy.best,1459);assert.equal(legacy.money,825)
 let loaded=fresh();loaded.money=9999
 for(let [index,[key]] of cast.entries()){
@@ -156,6 +165,7 @@ for(let seed=0;seed<125;seed++){
  let end=-100,previous=1,lastNPC=-500,lastWalker=-500
  for(let o of [...items.values()].sort((a,b)=>a.d-b.d)){
  if(Math.abs(o.x)>4){assert(o.d-lastNPC>=176);lastNPC=o.d;continue}
+ if(o.fork){assert(o.safe===0||o.safe===2);assert(o.x*lane(o.safe)<0);previous=1;end=o.d;continue}
  if(o.kind==='gun'){assert.equal(o.x,lane(previous));continue}
  if(o.kind==='man'){assert(o.d-lastWalker>=84);lastWalker=o.d}
  allKinds.add(o.kind)
@@ -284,3 +294,34 @@ for(let n=0;n<1800;n++)step(expired,1)
 assert(!expired.end)
 assert.equal(expired.powers[0],0)
 console.log('PASS: accessory slots, weather, healing, stored abilities, shield consumption')
+
+const defaultProfile=fresh()
+assert.equal(start(defaultProfile,0,3).rider,'goli')
+assert(buy(defaultProfile,19))
+assert.equal(start(defaultProfile,0,3).rider,'rasool')
+const {price}=await import('./core.js')
+defaultProfile.money=100000
+for(const factor of [1,2,4,7,12]){
+ assert.equal(price(defaultProfile,0),150*factor)
+ assert(buy(defaultProfile,0))
+}
+const testTube=start(fresh(),6,3)
+Object.assign(testTube,{d:102,tunnels:[{start:100,end:270}],v:16,gap:4,runnerGap:4,shot:53,beam:2,items:[],forks:[],next:5000,side:5000})
+step(testTube,1)
+assert.equal(testTube.shots,1)
+assert.equal(testTube.repulsedUntil,270)
+while(testTube.d<270&&!testTube.end)step(testTube,1)
+assert(testTube.runnerGap>18&&testTube.lightOut===testTube.t+60)
+for(let i=0;i<59;i++)step(testTube,1)
+assert.equal(testTube.beam,2)
+step(testTube,1)
+assert.equal(testTube.beam,0)
+for(const sign of [-1,1]){
+ const run=start(fresh(),2,3),first=run.forks[0]
+ Object.assign(run,{d:first.start-1,x:sign*first.risk*2.1,v:18})
+ let reward=0
+ while(run.d<first.end&&!run.end)step(run,1,(k,n)=>{if(k==='forkBonus')reward+=n})
+ assert.equal(reward,sign===1?80:0)
+ if(sign===-1)assert.equal(run.hp,100)
+}
+console.log('PASS: record names, profile migration, tier costs, tunnel suppression, lamp delay and fork rewards')
