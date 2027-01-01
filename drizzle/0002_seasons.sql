@@ -1,0 +1,1 @@
+CREATE TABLE seasons (release TEXT PRIMARY KEY NOT NULL, reset_at INTEGER NOT NULL);

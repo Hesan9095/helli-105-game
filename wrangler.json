@@ -1,0 +1,1 @@
+{"name":"helli105","main":"dist/server/index.js","compatibility_date":"2025-09-10","assets":{"directory":"dist/client","binding":"ASSETS"},"d1_databases":[{"binding":"DB","database_name":"helli105","database_id":"11111111-1111-1111-1111-111111111111"}],"vars":{"DEV_LOCAL":"yes"}}

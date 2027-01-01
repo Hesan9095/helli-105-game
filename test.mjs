@@ -1,0 +1,193 @@
+import worker from './server.js'
+import {start,step,choose,zone,active,fresh,cast,upgrade,fill,gateName,buy,bound,lane,obstacles} from './core.js'
+import assert from 'node:assert/strict'
+import {localDB} from './local-db.js'
+const {db,env}=localDB(':memory:')
+let cookie='',last=''
+async function call(a,b={},status=200){
+ let res=await worker.fetch(new Request('https://example.com/api/'+a,{method:'POST',headers:{Origin:'https://example.com',Cookie:cookie,'Content-Type':'application/json'},body:JSON.stringify(b)}),env),val=await res.json()
+ assert.equal(res.status,status,JSON.stringify(val));if(res.headers.has('set-cookie')){last=res.headers.get('set-cookie');cookie=last.split(';')[0]}
+ return val
+}
+const credentials={name:'محمد۱۱',password:crypto.randomUUID()}
+assert((await call('me')).anonymous)
+await call('register',credentials)
+assert(last.includes('HttpOnly')&&last.includes('Secure'));assert.equal((await call('me')).name,credentials.name)
+await call('register',credentials,409)
+const old=cookie
+await call('logout');cookie=old;assert((await call('me')).anonymous)
+await call('login',{...credentials,password:'wrong-pass'},401)
+await call('login',credentials)
+for(let i=0;i<2;i++){
+ if(i)assert((await call('guest',{name:'guest01'})).guest)
+ let {token,seed,p}=await call('start'),s=start(p,seed),log=[]
+ let m=0
+ while(!s.end&&s.t<30000){
+ const rows=s.items.filter(o=>o.d>s.d&&Math.abs(o.x)<4).sort((a,b)=>a.d-b.d)
+ const o=rows[0],r=rows.filter(a=>a.d===o.d)
+ const goal=o.safe!=null?lane(o.safe):o.kind==='gun'?o.x:[lane(0),lane(1),lane(2)].filter(x=>r.every(v=>v.x!==x)).sort((a,b)=>Math.abs(a-s.x)-Math.abs(b-s.x))[0]
+ let x=goal-s.x
+ m=(s.d>3200?2:1)|(Math.abs(x)<.08?0:x>0?8:4)
+ if(s.mask!==m)log.push([s.t,m]);step(s,m)
+ if(s.cards){log.push([s.t,32]);console.log('chest',s.d.toFixed(),s.cards);choose(s,0);assert(active(s).length<=5)}
+ }
+ assert(s.end);assert(s.d>2300);assert(log.filter(a=>a[1]>=32).length>=3);log.push([s.t,0]);db.exec('UPDATE players SET started=0')
+ console.log('ending',s.end,s.t,s.d,s.score)
+ let data=await call('finish',{token,log});assert.equal(data.p.last,Math.floor(s.score))
+ await call('finish',{token,log},400)
+ if(data.p.money>=90)assert((await call('buy',{i:5})).p.levels[5]===1)
+}
+let top=await call('top');console.log(top);assert(top.length===2&&top.some(r=>r.guest===1))
+assert.deepEqual((await call('members')).map(r=>r.nick),['محمد۱۱'])
+let z=new Set(),guns=0,rows=0
+for(let seed=0;seed<100;seed++){let p=start(fresh(),seed)
+for(let i=0;i<300;i++){z.add(zone(p,i*149));p.d=i*149;p.v=22;p.hp=1000;p.gap=23;step(p,1);for(let o of p.items){
+if(o.kind==='gun')guns++
+if(['desk','locker','cart','rubble'].includes(o.kind)){rows++;assert(p.items.filter(k=>k.d===o.d).length<3)}
+}}}
+assert.equal(z.size,9);console.log('zones',z,'rows',rows,'guns',guns)
+for(const dx of [.37,.43]){
+ let s=start(fresh(),3);s.x=dx;s.bullets=6;s.items=[{kind:'gun',x:0,d:.05,id:1}]
+ step(s,1)
+ assert.equal(Boolean(s.shot),dx<.4)
+ assert(!s.cards)
+ if(s.shot){
+  assert.equal(s.bullets,0)
+  let shots=0
+  for(let i=0;i<90;i++)step(s,1,k=>{if(k==='shot')shots++})
+  assert.equal(shots,1)
+  assert(s.gap>32)
+ }
+}
+for(let i=0;i<100;i++){
+ let s=start(fresh(),i);s.powers[1]=s.powers[3]=s.powers[7]=s.powers[9]=s.powers[10]=-1
+ s.score=999.99
+ step(s,0);assert.equal(new Set(s.cards).size,3)
+ choose(s,i%3);assert.equal(active(s).length,5)
+}
+const rewards=start(fresh(),12)
+for(const i of [3,1,7,9,10,22,26]){
+ rewards.cards=[i,0,1]
+ choose(rewards,0)
+ assert(active(rewards).length<=5)
+}
+assert.equal(rewards.max,100)
+assert.equal(rewards.powers[26],0)
+for(let threshold=1000;threshold<=5000;threshold+=1000){
+ rewards.score=threshold-.01
+ step(rewards,1)
+ assert.equal(rewards.cards.length,3)
+ choose(rewards,0)
+ step(rewards,1)
+ assert(!rewards.cards)
+}
+let wreck=start(fresh(),103)
+wreck.items=[{kind:'locker',x:0,d:.02,id:0}];wreck.hp=1;step(wreck,1);assert.equal(wreck.end,'wreck')
+
+const legacy=upgrade({owned:[6,7,10,13,16],equip:[7,10,13,16],money:825,best:1459})
+assert.deepEqual(legacy.equip,[7,10,13,16,19,30,34,36])
+assert.equal(legacy.best,1459);assert.equal(legacy.money,825)
+let loaded=fresh();loaded.money=9999
+for(let [index,[key]] of cast.entries()){
+ assert(buy(loaded,19+index))
+ assert.equal(start(loaded,780).rider,key)
+ if(key==='kia')assert(buy(loaded,33))
+ else {assert.equal(loaded.equip[5],30);assert(!buy(loaded,33))}
+}
+let edge=start(fresh(),777)
+edge.x=bound-.01
+let bumps=0
+for(let n=0;n<60;n++)step(edge,8,k=>{if(k==='wall')bumps++})
+assert.equal(bumps,1);assert.equal(edge.hp,97)
+for(let n=0;n<10;n++)step(edge,4)
+const x=edge.x
+for(let n=0;n<16;n++)step(edge,0)
+assert.equal(edge.x,x)
+const orders=new Set()
+for(let i=0;i<100;i++){
+ const p=start(fresh(),i*5217039),rooms=new Map()
+ assert(p.items.some(o=>o.kind==='abtin'&&o.d>150))
+ for(let n=0;n<40;n++){
+  p.d=n*48;fill(p)
+  for(let o of p.items)if(gateName(o.kind)!=null)rooms.set(o.d,o.kind)
+ }
+ const first=[...rooms.values()].slice(0,3)
+ orders.add(first.join())
+ assert.deepEqual(first.sort(),['mashhadi','qandi','red105'])
+}
+assert.equal(orders.size,6)
+console.log('PASS: account, guest, replays, 11 riders, upgrades, controls, all six room orders')
+
+// Replay the upgrade against legacy balances, a registered session and a guest.
+const {season}=await import('./server.js')
+const before=db.prepare("SELECT uid,profile FROM players ORDER BY uid").all()
+const accounts=db.prepare("SELECT * FROM accounts ORDER BY uid").all()
+const sessions=db.prepare("SELECT * FROM sessions ORDER BY uid").all()
+db.exec("DELETE FROM seasons; UPDATE players SET token='old'")
+await Promise.all([season({...env.DB}),season({...env.DB})])
+for(let r of before){
+ const row=db.prepare("SELECT * FROM players WHERE uid=?").get(r.uid)
+ assert.equal(row.best,0);assert.equal(row.token,null)
+ assert.deepEqual(JSON.parse(row.profile),{...JSON.parse(r.profile),last:0,best:0})
+}
+assert.deepEqual(db.prepare("SELECT * FROM accounts ORDER BY uid").all(),accounts)
+assert.deepEqual(db.prepare("SELECT * FROM sessions ORDER BY uid").all(),sessions)
+assert.deepEqual(await call('top'),[])
+db.exec("UPDATE players SET best=110,profile=json_set(profile,'$.best',110)")
+await season({...env.DB})
+assert.equal((await call('top'))[0].best,110)
+console.log('PASS: once-only reset and preservation of guest, registered accounts, sessions, balances and garage')
+const allKinds=new Set()
+let early=0,late=0
+for(let seed=0;seed<125;seed++){
+ const run=start(fresh(),seed*77581),items=new Map()
+ for(let i=0;i<80;i++){
+ run.d=i*58;fill(run)
+ for(let o of run.items)items.set(o.id,o)
+ }
+ let end=-100,previous=1,lastNPC=-500,lastWalker=-500
+ for(let o of [...items.values()].sort((a,b)=>a.d-b.d)){
+ if(Math.abs(o.x)>4){assert(o.d-lastNPC>=176);lastNPC=o.d;continue}
+ if(o.kind==='gun'){assert.equal(o.x,lane(previous));continue}
+ if(o.kind==='man'){assert(o.d-lastWalker>=84);lastWalker=o.d}
+ allKinds.add(o.kind)
+ if(o.d<1000)early++
+ if(o.d>=3000&&o.d<4000)late++
+ assert.notEqual(o.x,lane(o.safe))
+ if(o.wave===o.d){assert(o.d-end>=18.999);assert(Math.abs(o.safe-previous)<=1)}
+ else {assert(o.d-end>=3.999);assert.equal(o.safe,previous)}
+ end=o.d;previous=o.safe
+ }
+}
+assert.equal(allKinds.size,Object.keys(obstacles).length+1);assert(late>early)
+console.log('PASS: 125 routes, safe lane, voice spacing and stagger. Counts per 1 km across samples:',early,late)
+const {tier,tiers}=await import('./core.js')
+const rates=[0,0,0,0]
+for(let i=0;i<2500;i++){
+ const s=start(fresh(),i*1091)
+ s.score=1000
+ step(s,1)
+ assert.equal(new Set(s.cards).size,3)
+ for(const card of s.cards)rates[tiers.indexOf(tier(card))]++
+}
+assert(rates.every((n,i)=>n>0&&(!i||n<rates[i-1])))
+console.log('Card distribution',rates)
+for(const dir of [-1,1]){
+ const s=start(fresh(),3721)
+ s.items=[];s.bikes=[{d:100,x:5.55*dir,length:150,id:'bike',kind:'goli'}]
+ s.tunnels=[];s.next=s.side=5000;s.v=24;s.d=58;s.x=3.15*dir
+ const bike=s.bikes[0]
+ let hits=0,looks=0,sprint=0
+ for(let i=0;i<1100&&!s.end&&s.bikes.length;i++){
+  step(s,1,k=>{if(k==='crash')hits++;if(k==='sprint')sprint=s.d})
+  if(bike.look>.9)looks++
+  if(hits)s.x=0
+ }
+ assert(hits===1&&s.hp<100&&looks>0)
+ assert(sprint>=250&&sprint<251&&bike.raceDistance>=145&&!s.bikes.length)
+}
+const tunnel=start(fresh(),975)
+tunnel.items=[];tunnel.next=tunnel.side=5000;tunnel.v=28;tunnel.d=290
+while(tunnel.d<339&&!tunnel.end)step(tunnel,1)
+assert(tunnel.tunnel&&tunnel.gap<20&&tunnel.gap>0)
+console.log('PASS: race on both sides, damage, shoulder checks, sprint, cleanup, tunnel pursuit')

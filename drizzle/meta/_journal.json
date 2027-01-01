@@ -1,0 +1,1 @@
+{"version":"7","dialect":"sqlite","entries":[{"idx":0,"version":"6","when":1790000000000,"tag":"0000_players","breakpoints":true},{"idx":1,"version":"6","when":1790000001000,"tag":"0001_identity","breakpoints":true},{"idx":2,"version":"6","when":1790000002000,"tag":"0002_seasons","breakpoints":true}]}
