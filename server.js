@@ -1,3 +1,4 @@
+import {activate} from './core.js'
 import {identity} from './auth.js'
 import {start,step,choose,buy,earn,upgrade} from './core.js'
 const reply=(a,status=200,cookie)=>Response.json(a,{status,headers:{'Cache-Control':'no-store',...(cookie?{'Set-Cookie':cookie}:{})}})
@@ -42,7 +43,8 @@ export default {async fetch(req,env){
  if(!row)return bad('پروفایل پیدا نشد')
  const p=upgrade(JSON.parse(row.profile)),name=row.nick.split('#')[0]
  if(a==='start'){
- const token=crypto.randomUUID(),seed=crypto.getRandomValues(new Uint32Array(1))[0]
+ const weather=[1,2,3].includes(data.weather)?data.weather:0
+ const token=crypto.randomUUID()+'.'+weather,seed=crypto.getRandomValues(new Uint32Array(1))[0]
  const ok=await q('UPDATE players SET token=?,started=?,seed=? WHERE uid=? AND profile=?',token,Date.now(),seed,id,row.profile).run()
  return ok.meta.changes?reply({token,seed,p}):bad()
  }
@@ -50,11 +52,11 @@ export default {async fetch(req,env){
  if(a==='buy'){if(!buy(p,data.i))return bad('اعتبار کافی نیست')}
  else{
  if(!row.token||data.token!==row.token||!Array.isArray(data.log)||data.log.length>60000)return bad('این دست قبلاً ثبت شده یا منقضی شده')
- let s=start(p,row.seed),m=0
+ let s=start(p,row.seed,Number(row.token.split('.')[1]||0)),m=0
  for(const [t,i] of data.log){
- if(!Number.isInteger(t)||t<s.t||t>360000||t>(Date.now()-row.started+2500)*.06||!Number.isInteger(i)||i<0||i>34)return bad()
+ if(!Number.isInteger(t)||t<s.t||t>360000||t>(Date.now()-row.started+2500)*.06||!Number.isInteger(i)||i<0||i>36)return bad()
  while(s.t<t){if(s.cards||s.end)return bad();step(s,m)}
- if(i>=32){if(!s.cards)return bad();choose(s,i-32)}else m=i
+ if(i>=35){if(!activate(s,i-35))return bad()}else if(i>=32){if(!s.cards)return bad();choose(s,i-32)}else m=i
  }
  if(!s.end)return bad('پایان بازی تأیید نشد')
  earn(p,s)

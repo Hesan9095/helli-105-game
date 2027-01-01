@@ -38,8 +38,8 @@ for(let i=0;i<2;i++){
  if(data.p.money>=90)assert((await call('buy',{i:5})).p.levels[5]===1)
 }
 {
- const {token,seed,p}=await call('start')
- const mobileRun=start(p,seed)
+ const {token,seed,p}=await call('start',{weather:3})
+ const mobileRun=start(p,seed,3)
  while(!mobileRun.end)step(mobileRun,16)
  db.exec('UPDATE players SET started=0')
  const saved=await call('finish',{token,log:[[0,16],[mobileRun.t,0]]})
@@ -93,7 +93,7 @@ let wreck=start(fresh(),103)
 wreck.items=[{kind:'locker',x:0,d:.02,id:0}];wreck.hp=1;step(wreck,1);assert.equal(wreck.end,'wreck')
 
 const legacy=upgrade({owned:[6,7,10,13,16],equip:[7,10,13,16],money:825,best:1459})
-assert.deepEqual(legacy.equip,[7,10,13,16,19,30,34,36])
+assert.deepEqual(legacy.equip.slice(0,8),[7,10,13,16,19,30,34,36])
 assert.equal(legacy.best,1459);assert.equal(legacy.money,825)
 let loaded=fresh();loaded.money=9999
 for(let [index,[key]] of cast.entries()){
@@ -201,9 +201,28 @@ assert.equal(mobile.x,bound)
 assert.equal(mobile.vx,0)
 const slowStart=start(fresh(),1)
 for(let i=0;i<60;i++)step(slowStart,1)
-assert(slowStart.v>9&&slowStart.v<13)
+assert(slowStart.v>5&&slowStart.v<8)
+const capped=start(fresh(),2)
+capped.d=2000
+capped.model=9
+capped.legs=38
+capped.powers[5]=8
+capped.items=[]
+capped.next=capped.side=5000
+capped.gap=43
+for(let tick=0;tick<360;tick++)step(capped,1)
+assert.equal(capped.v,32)
 const tunnel=start(fresh(),975)
 const passage=tunnel.tunnels[0]
+const {tunnelShade}=await import('./core.js')
+let shade=0
+for(let i=-12;i<=54;i++){
+ const value=tunnelShade(tunnel,passage.start+i)
+ assert(value>=shade&&value-shade<.024)
+ assert.equal(value,tunnelShade(tunnel,passage.end-i))
+ shade=value
+}
+assert.equal(shade,1)
 assert(passage.end-passage.start>=240&&passage.end-passage.start<=320)
 const approach=start(fresh(),975)
 approach.d=passage.start-100
@@ -218,3 +237,50 @@ tunnel.items=[];tunnel.next=tunnel.side=5000;tunnel.v=28;tunnel.d=290
 while(tunnel.d<339&&!tunnel.end)step(tunnel,1)
 assert(tunnel.tunnel&&tunnel.gap<20&&tunnel.gap>0)
 console.log('PASS: race on both sides, damage, shoulder checks, sprint, cleanup, tunnel pursuit')
+
+// Stored abilities and weather are part of a replay, including simultaneous inputs.
+const {activate,garagePages,slot}=await import('./core.js')
+const inventory=fresh()
+inventory.money=100000
+for(const pages of garagePages)for(const [,items] of pages)for(const id of items){
+ if(id<6)continue
+ assert(buy(inventory,id))
+ assert.equal(inventory.equip[slot(id)],id)
+}
+for(const weather of [2,3]){
+ const regular=start(fresh(),4,weather)
+ assert.equal(regular.gear.loss,.08)
+ assert.equal(regular.max,100)
+}
+const equipped=start(inventory,4,3)
+assert.equal(equipped.gear.loss,0)
+assert.equal(equipped.max,141)
+const timed=start(fresh(),41)
+timed.hp=91
+timed.score=999.99
+step(timed,1)
+assert.equal(timed.hp,96)
+for(const i of [0,8,12]){
+ timed.cards=[i,1,2];choose(timed,0)
+}
+assert.deepEqual(timed.stored,[8,12])
+assert.equal(timed.powers[8],0)
+assert(activate(timed,0)&&activate(timed,1))
+assert(!activate(timed,0))
+timed.items=[];timed.next=timed.side=4000
+for(let n=0;n<300;n++)step(timed,1)
+assert.equal(timed.powers[8],0)
+assert(timed.powers[12]>4.9)
+timed.items=[{kind:'desk',x:0,d:timed.d+.001}]
+step(timed,1)
+assert.equal(timed.hp,96)
+assert.equal(timed.powers[0],0)
+const expired=start(fresh(),41)
+expired.cards=[0,7,2]
+choose(expired,0)
+expired.next=expired.side=4000
+expired.items=[];expired.bikes=[]
+for(let n=0;n<1800;n++)step(expired,1)
+assert(!expired.end)
+assert.equal(expired.powers[0],0)
+console.log('PASS: accessory slots, weather, healing, stored abilities, shield consumption')

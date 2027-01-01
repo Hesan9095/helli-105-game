@@ -79,7 +79,7 @@ export class Dialogue {
    if(source)this.queue('goli',[1,4],3,1400,{event:'goli',source})
   }
   if(k==='aim'){
-   this.shotClip=new Audio('audio/dialogue/tagh1.mp3')
+   this.shotClip=new Audio(s.rider==='goli'?'audio/dialogue/rider-goli-10.mp3':'audio/dialogue/tagh1.mp3')
    this.shotClip.preload='auto'
   }
   if(k==='shot'){
@@ -229,10 +229,10 @@ export class Dialogue {
   this.caption(this.config.sub?label+': '+words:'')
   line.until=this.time+clamp(850+words.length*67,1750,5200)
   // The same character can speak in two roles. Never play their roadside line as a rider reaction.
-  const file=line.event==='riderShot'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
+  const file=line.event==='riderShot'&&speaker!=='goli'?'tagh1':speaker&&speaker!=='rasool'?'rider-'+speaker+'-'+i:key
   if(!recordings.has(file))return
-  const clip=this.clip=(file==='tagh1'&&this.shotClip)||new Audio('audio/dialogue/'+file+'.mp3')
-  if(file==='tagh1')this.shotClip=null
+  const clip=this.clip=(line.event==='riderShot'&&this.shotClip)||new Audio('audio/dialogue/'+file+'.mp3')
+  if(line.event==='riderShot')this.shotClip=null
   line.until=this.time+15000
   clip.onended=()=>this.finish(line)
   clip.onerror=()=>{

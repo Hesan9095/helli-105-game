@@ -1,56 +1,56 @@
 export const clamp=(a,b,c)=>Math.min(c,Math.max(a,b))
 export const perks=[
-['سپر شتری','یک ضربه بدون آسیب و افت سرعت','Shield'],
-['زره کوهان','۱۵٪ آسیب کمتر','ShieldPlus'],
+['سپر شتری','دفع یک مانع در ۳۰ ثانیهٔ آینده','Shield'],
+['زره کوهان','۷٪ آسیب کمتر','ShieldPlus'],
 ['زنگ تفریح','۲۵ جان فوری','HeartPulse'],
-['جان اضافه','افزایش سقف و جان فعلی به اندازهٔ ۲۰','HeartPlus'],
+['جان اضافه','افزایش سقف و جان فعلی به اندازهٔ ۱۰','HeartPlus'],
 ['نفس آخر','یک احیا با ۲۵ جان','Activity'],
-['توربو','۸ ثانیه سرعت بیشتر','Zap'],
-['رد گم‌کنی','۱۵ متر فاصلهٔ بیشتر از رسولی','Footprints'],
-['فرمان نرم','۲۰٪ فرمان‌پذیری بیشتر','MoveHorizontal'],
-['فولاد','۶ ثانیه آسیب‌ناپذیری','Shield'],
-['بازگشت','بازیابی سریع سرعت بعد از برخورد','Wind'],
+['توربو','۷ ثانیه، تا ۴ متر بر ثانیه سرعت و ۹ واحد شتاب بیشتر','Zap'],
+null,
+['فرمان نرم','۱۵٪ سرعت جانبی بیشتر','MoveHorizontal'],
+['فولاد','۵ ثانیه آسیب‌ناپذیری با فعال‌سازی دستی','Shield'],
+['بازگشت','۷ واحد افزایش شتاب برای بازیابی سرعت','Wind'],
 ['دست‌فرمان','برگشت سریع‌تر فرمان در پیچ‌ها','MoveHorizontal'],
 ['لایی طلایی','۶۰ امتیاز برای هر لایی','Medal'],
-['رکوردشکن','۱۲ ثانیه امتیاز مسافت دوبرابر','Trophy'],
-['چشم عقاب','نشانهٔ نورانی بالای هفت‌تیرها','ScanEye'],
+['رکوردشکن','۱۰ ثانیه امتیاز مسافت دوبرابر با فعال‌سازی دستی','Trophy'],
+['چشم عقاب','روشن شدن کم‌نور مهتابی‌های تونل','ScanEye'],
 ['هدیهٔ کیا','یک سپر و ۱۵ جان','Gift'],
 ['نوربالا','روشنایی بیشتر مسیر','Flashlight'],
-['حرکت آهسته','۸ ثانیه حرکت آهسته','Timer'],
+['حرکت آهسته','۸ ثانیهٔ بازی با ۵۸٪ سرعت عادی','Timer'],
 ['ضربه‌گیر','۱٫۵ ثانیه سپر بعد از ضربه','ShieldCheck'],
 ['پاداش بازار','۱۲۰ امتیاز فوری','Dices'],
 ['معاملهٔ کیا','۲۰ جان و ۶۰ امتیاز فوری','Sparkles'],
-['آهن‌ربای کیا','۱۲ ثانیه جذب هفت‌تیر','Target'],
-['جایزهٔ کورس','۲۰۰ امتیاز برای سبقت سالم بالای ۶۵ km/h','Medal'],
-['پادزهر ناظم','اثر اخطارهای قندی و مشهدی نصف می‌شود','ShieldPlus'],
+['آهن‌ربای کیا','۱۲ ثانیه، برد جذب از ۰٫۴ به ۱٫۲۶ متر','Target'],
+null,
+['پادزهر ناظم','مدت اخطارها از ۶ به ۳ ثانیه می‌رسد','ShieldPlus'],
 ['لایی شفابخش','۲ جان برای هر لایی','HeartPulse'],
-['تیر برگشتی','۵ ثانیه سپر بعد از شلیک','Shield'],
+['تیر برگشتی','۷ ثانیه سپر بعد از شلیک','Shield'],
 ['فرار میلی‌متری','هر لایی بهادر را ۴ متر عقب می‌اندازد','Footprints'],
-['چای قندپهلو','رفع اخطارها و بازیابی ۱۵ جان','Heart']]
+['چای قندپهلو','رفع اخطارها و بازیابی ۵ جان','Heart']]
 export const cast=[
- ['rasool','رسول','دودول · عینک ته‌استکانی · نشانه روی هفت‌تیرها',0],
- ['kia','کیا','۲۵٪ پول بیشتر از مسافت',95],
- ['abbas','عباس','دوغ آبعلی · ۱۵ جان اضافه',85],
- ['abtin','آبتین','توربو در محدودهٔ دی‌جی',110],
- ['moza','ممرضا','لایی با استایل · ۱۵ امتیاز اضافه',100],
- ['rahim','رحیم','دانلود سریع · ۲۵٪ شتاب بیشتر',90],
- ['khadem','خادم','هات‌اسپات · توانایی‌های زمانی ۳۰٪ بیشتر',115],
- ['goli','گلی','ورزشکار · ۱۸٪ فرمان سریع‌تر',75],
- ['mehrshad','مهرشاد','لقب «سیاه» · رسولی دیرتر نزدیک می‌شه',105],
- ['mashhadi','مشهدی','اقتدار · ۲۰٪ آسیب کمتر، ۴٪ فرمان سنگین‌تر',140],
- ['qandi','قندی','۵ جان با هر هفت‌تیر، ۶٪ شتاب کمتر',130]
+ ['rasool','رسول','دودول · نشان هفت‌تیرها',0],
+ ['kia','کیا','۱۰٪ پول بیشتر از مسافت',540],
+ ['abbas','عباس','۸ جان اضافه',490],
+ ['abtin','آبتین','تا ۸۵ متری دی‌جی، سقف سرعت ۲ متر بر ثانیه بیشتر',330],
+ ['moza','ممرضا','۶ امتیاز اضافه برای هر لایی',390],
+ ['rahim','رحیم','۱۰٪ شتاب بیشتر',540],
+ ['khadem','خادم','۱۲٪ زمان بیشتر برای توربو، آهن‌ربا و حرکت آهسته',430],
+ ['goli','گلی','۸٪ سرعت بیشتر در حرکت جانبی',460],
+ ['mehrshad','مهرشاد','لقب «سیاه» · ۳٪ کاهش سرعت عادی بهادر',560],
+ ['mashhadi','مشهدی','۱۰٪ آسیب کمتر، ۴٪ فرمان سنگین‌تر',480],
+ ['qandi','قندی','۳ جان با هر هفت‌تیر، ۶٪ شتاب کمتر',420]
 ]
 export const names=Object.fromEntries([...cast.map(([a,b])=>[a,b]),['adam','رهگذر'],['rasooli','رسولی']])
 export const shop=[
 ['شتاب',150,5],['فرمان',140,5],['ترمز',100,5],['زره',200,5],['چسبندگی',130,5],['نور چشم',90,5],
-['خاکی','شتر پایه',0,0x985732],['بادپا','شتاب و سرعت بیشتر',750,0xd39859],['شبگرد','فرمان بهتر و ۲۰٪ آسیب کمتر',1400,0x473d3c],['سلطان','سرعت، زره و فرمان بهتر',3200,0xe6cfac],
-['زرشکی','زین سنتی',0,0x971f26],['فیروزه','۴٪ فرمان سریع‌تر',160,0x138794],['طلایی','۵ جان اضافه',380,0xe89c31],
-['سم طبیعی','سم شتر',0,0x39271f],['سم فولادی','کاهش ضربهٔ لبهٔ مسیر',120,0x90979c],['سم برنجی','ترمز قوی‌تر',200,0xc5914d],
-['ساده','تجهیزات',0],['تاج','۴٪ امتیاز بیشتر از مسافت',550],['کلاه','۵٪ کاهش آسیب موانع',300],
+['خاکی','شتر پایه',0,0x985732],['بادپا','۵ جان اضافه',750,0xd39859],['شبگرد','۱۰ جان اضافه',1400,0x473d3c],['سلطان','۲۰ جان اضافه',3200,0xe6cfac],
+['زرشکی','زین سنتی',0,0x971f26],['فیروزه','۴٪ فرمان سریع‌تر',160,0x138794],['طلایی','۸٪ پاسخ سریع‌تر فرمان',380,0xe89c31],
+['سم طبیعی','سم شتر',0,0x39271f],['سم فولادی','آسیب لبه از ۳ به ۱ جان',120,0x90979c],['سم برنجی','۶ واحد ترمز بیشتر',200,0xc5914d],
+['ساده','تجهیزات',0],['تاج','افت سرعت کویر از ۸٪ به ۳٪',550],['کلاه','افت سرعت برف از ۸٪ به ۳٪',300],
  ...cast.map(([k,n,d,c])=>[n,d,c]),
  ['لباس اصلی','ظاهر اختصاصی سوار',0],['تیم حلی','پیراهن ورزشی زرشکی',55],['زمستونی','کاپشن آبی و شال',75],['بچگی کیا','ویژهٔ کیا',45],
  ['ریش‌دار','رسولی',0],['بدون ریش','رسولی',10],
- ['پای ساده','پای شتر',0],['ساق‌بند','پایداری و شتاب بیشتر',145],['پای بادپا','۲ متر بر ثانیه سرعت بیشتر',245]]
+ ['پای ساده','پای شتر',0],['ساق‌بند','۳ واحد شتاب بیشتر',145],['پابند بادپا','۲ متر بر ثانیه سرعت بیشتر',245]]
 // Appearance IDs are appended so saved item IDs keep their meaning.
 const looks=[
  ['rasool','موهای کنارزده','part'],['rasool','موی کوتاه و عینک تیره','short tint'],
@@ -60,7 +60,7 @@ const looks=[
  ['moza','موی باز','long part'],['moza','موی بسته بدون عینک','bun'],['moza','موی باز با عینک آفتابی','long tint'],
  ['rahim','موهای بسته','bun'],['rahim','موهای بافته','braids'],
  ['khadem','موهای رو به بالا','quiff'],['khadem','موهای کنارزده','part'],
- ['goli','موی کوتاه','short'],['goli','موی کنارزده','part'],
+ ['goli','موی کوتاه','short'],['goli','موی کنارزده با عینک','part glasses'],
  ['mehrshad','عینک روی سر','part topGlasses'],['mehrshad','موی کوتاه','short'],
  ['mashhadi','موی جوگندمی کنارزده','part'],['mashhadi','موی کوتاه با عینک','short glasses'],
  ['qandi','موی کنارزده با عینک','part'],['qandi','موی کوتاه بدون عینک','short noGlasses']
@@ -81,9 +81,33 @@ export function selectRider(p,rider){
  p.equip[5]=p.appearances[rider]??(p.equip[5]<33?p.equip[5]:30)
  if(!availableLooks(rider).includes(p.equip[5]))p.equip[5]=30
 }
-export const slot=i=>lookOptions[i]?5:i<10?0:i<13?1:i<16?2:i<19?3:i<30?4:i<34?5:i<36?6:7
+// Append items after legacy looks. Slot numbers remain stable across profile upgrades.
+const extraSlots={}
+function catalog(place,rows){
+ return rows.map(row=>{
+  const id=shop.push(row)-1
+  extraSlots[id]=place
+  return id
+ })
+}
+const breeds=catalog(0,[['بلوچی','۱۲ جان اضافه',1720,0xb97546],['ترکمن','۱۵ جان اضافه',2150,0x6c4431],['دوکوهان','۲۵ جان اضافه',4100,0xad8253]])
+const armor=catalog(8,[['بدون زره','بدون افزایش جان',0],['زره مسی','۸ جان اضافه',540,0xac643a],['زره شاهی','۱۶ جان اضافه',1180,0xd9aa4b]])
+const cloth=catalog(9,[['بدون پارچه','زین ساده',0],['گلیم پشمی','۳٪ پاسخ سریع‌تر فرمان',145,0xbc4235],['مخمل','۵٪ پاسخ سریع‌تر فرمان',250,0x2c8485]])
+const rings=catalog(10,[['بدون خلخال','پای ساده',0],['خلخال نقره','۳٪ آسیب کمتر از مانع و موتور',210,0xc5d7e7],['خلخال زرین','۵٪ آسیب کمتر از مانع و موتور',390,0xf6bd47]])
+const wrap=catalog(11,[['بدون سربند','سر ساده',0],['سربند کتان','افت سرعت برف و کویر ۱ واحد درصد کمتر',130,0x1b9a9d],['سربند ابریشم','افت سرعت برف و کویر ۲ واحد درصد کمتر',245,0xc94b35]])
+const paints=catalog(12,[['رنگ نژاد','رنگ اولیه',0],...['شنی','برفی','شبق','حنایی','مسی','خاکستری','کرم'].map((name,i)=>[name,'رنگ دائمی برای همهٔ نژادها',180,[0xe0ac65,0xfff6e1,0x35313b,0x9d442a,0xc97c40,0x979795,0xf2d29c][i]])])
+const hooves=catalog(2,[['سم سبک','۱ متر بر ثانیه سرعت بیشتر',240,0xf2dc98],['سم چابک','۲ واحد شتاب بیشتر',180,0xb95d45]])
+const headwear=catalog(3,[['تاج خورشید','افت سرعت کویر از ۸٪ به ۱٪',760],['کلاه پشمی','افت سرعت برف از ۸٪ به ۱٪',760]])
+const pads=catalog(7,[['پابند کتانی','۲ واحد ترمز بیشتر',100]])
+export const garagePages=[
+ [['نژاد',[6,7,8,9,...breeds]],['رنگ',paints]],
+ [['تیونینگ',[0,1,2,3,4,5]]],
+ [['زین',[10,11,12]],['زره',armor],['پارچه',cloth],['سم',[13,14,15,...hooves]],['خلخال',rings],['پابند',[36,37,38,...pads]],['کلاه',[16,18,headwear[1]]],['تاج',[16,17,headwear[0]]],['سربند',wrap]]
+]
+export const accessoryGroups=['زین','سم','سرپوش']
+export const slot=i=>extraSlots[i]??(lookOptions[i]?5:i<10?0:i<13?1:i<16?2:i<19?3:i<30?4:i<34?5:i<36?6:7)
 export function upgrade(p){
- for(const [idx,v] of [6,10,13,16,19,30,34,36].entries()){
+ for(const [idx,v] of [6,10,13,16,19,30,34,36,armor[0],cloth[0],rings[0],wrap[0],paints[0]].entries()){
  p.equip[idx]??=v
  if(!p.owned.includes(v))p.owned.push(v)
  }
@@ -103,11 +127,25 @@ export function buy(p,i){
  else {if(!p.owned.includes(i))p.owned.push(i);if(slot(i)===4)selectRider(p,i);else p.equip[slot(i)]=i}
  return true
 }
-export function earn(p,s){p.last=Math.floor(s.score);p.best=Math.max(p.best,p.last);p.money+=Math.floor(s.d/(s.rider==='kia'?4:5))+Math.floor((p.last-Math.floor(s.d))/4)}
-export function start(p,seed){
- upgrade(p);let rider=cast[p.equip[4]-19][0],hp=(rider==='abbas'?115:100)+(p.equip[1]===12?5:0)
- let s={rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1000,
- beam:0,runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:5,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
+export function earn(p,s){p.last=Math.floor(s.score);p.best=Math.max(p.best,p.last);p.money+=Math.floor(s.d/5*(s.rider==='kia'?1.1:1))+Math.floor((p.last-Math.floor(s.d))/4)}
+export function equipment(p,weather){
+ const [breed,saddle,feet,hat,rider,,,legs,plate,rug,anklet,band]=p.equip
+ const breedHP=[0,5,10,20,12,15,25][garagePages[0][0][1].indexOf(breed)]
+ const hp=100+breedHP+8*armor.indexOf(plate)+(rider===21?8:0)
+ const exposed=weather===2||weather===3
+ const protectedHead=weather===2?18:17
+ const loss=exposed?Math.max(0,(hat===protectedHead?.03:hat===headwear[weather===2?1:0]?.01:.08)-.01*wrap.indexOf(band)):0
+ return {hp,loss,extraSpeed:(legs===38?2:0)+(feet===hooves[0]?1:0),
+  extraAccel:(legs===37?3:0)+(feet===hooves[1]?2:0),extraBrake:(feet===15?6:0)+(legs===pads[0]?2:0),
+  steering:(saddle===11?1.04:1)*(rider===26?1.08:rider===28?.96:1),
+  response:(saddle===12?1.08:1)*[1,1.03,1.05][cloth.indexOf(rug)],
+  damage:[1,.97,.95][rings.indexOf(anklet)]*(rider===28?.90:1)}
+}
+export function start(p,seed,weather=0){
+ upgrade(p)
+ const rider=cast[p.equip[4]-19][0],gear=equipment(p,weather),hp=gear.hp
+ let s={weather,gear,stored:[null,null],rider,baseHP:hp,saddle:p.equip[1],hat:p.equip[3],nextChest:1000,
+ beam:0,runnerGap:32,approach:0,timerMax:{},shot:0,shotSide:1,protection:0,warning:0,penalty:0,acquired:[],glasses:wearsGlasses(rider,p.equip[5]),feet:p.equip[2],legs:p.equip[7],edge:0,roomAt:0,sideIdx:0,bikes:[],tunnels:[],encounters:[],sceneIndex:0,seed,route:seed>>>0,lv:p.levels.slice(),model:p.equip[0],x:0,v:3.2,vx:0,d:0,hp,max:hp,gap:32,score:0,n:0,items:[],next:32,pick:47,side:64,bullets:0,hit:0,near:0,t:0,powers:Array(perks.length).fill(0),cool:0,mask:0,safe:1,lastSide:0}
  fill(s);return s
 }
 function rand(s){s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0;return s.seed/4294967296}
@@ -152,9 +190,14 @@ export function wearsGlasses(rider,style){
 }
 export const bound=4.18
 export const high=(d,q)=>1.68*Math.sin((d+q%761)/32)+.64*Math.cos((d+q%425)/17)
+export const obstacleScale={bin:1.28,speaker:1.27,drums:1.16,crates:1.18,tires:1.22,locker:1.12,cart:1.14,server:1.15}
 export const obstacles={desk:1.43,locker:1.29,rubble:1.34,cart:1.36,books:1.16,roadblock:1.46,drums:1.29,planter:1.25,server:1.22,bench:1.49,trolley:1.39,barrier:1.4,crates:1.37,tires:1.32,
  bin:1.12,trash:.88,files:.93,papers:.78,phone:.69,laptop:.94,modem:.8,speaker:1.02,
  cola:.77,malt:.77,doogh:.77}
+// Only the prop grows. Rider clearance stays constant.
+for(const [kind,scale] of Object.entries(obstacleScale)){
+ obstacles[kind]=.43+(obstacles[kind]-.43)*scale
+}
 const minor=new Set(['trash','files','papers','phone','laptop','modem','cola','malt','doogh'])
 export const bikeDistance=(o,s)=>o.raceDistance??o.d-s.d
 // Cameos use a separate sequence to leave obstacle placement and score replays unchanged.
@@ -168,6 +211,13 @@ function placeEncounter(s,left,right,index){
  s.encounters.push({kind:'encounter',id:-index-1,d,x:roll&256?-7.35:7.35,scene:vignettes[key]})
 }
 const bystanders=roadside.filter(k=>k!=='goli')
+// Adapt before the mouth and recover after leaving, without a discontinuity at either portal.
+export function tunnelShade(s,d=s.d){
+ const tube=s.tunnels.find(o=>d>=o.start-12&&d<=o.end+12)
+ if(!tube)return 0
+ const u=clamp((Math.min(d-tube.start,tube.end-d)+12)/66,0,1)
+ return u*u*(3-2*u)
+}
 export const inTunnel=(s,d=s.d)=>s.tunnels.some(t=>d>=t.start&&d<t.end)
 function race(s,o,dt,emit){
  const travel=s.d-o.d,side=Math.sign(o.x),b=s.powers
@@ -187,7 +237,7 @@ function race(s,o,dt,emit){
   o.look=Math.max(0,Math.sin(phase*Math.PI*4-Math.PI*.35))**2
  }else{
   if(!o.sprint){o.sprint=true;o.look=0;emit('sprint',o)}
-  o.boost=Math.min(56,(o.boost||0)+dt*50)
+  o.boost=Math.min(54-s.v,(o.boost||0)+dt*42)
   o.raceDistance=last+dt*o.boost
   o.bikeX=side*3.15
  }
@@ -201,11 +251,10 @@ function race(s,o,dt,emit){
  o.bikeX=side*Math.max(Math.abs(o.bikeX),3+2.06*yieldAmount)
  const near=Math.abs(o.raceDistance)<2.15&&Math.abs(o.bikeX-s.x)<1.06
  if(near&&!o.contact&&!s.cool){
-  if(b[0]||b[8]||s.protection){
-   if(!b[8]&&!s.protection)b[0]--
+  if(b[8]||s.protection){
    emit('block',o)
   }else{
-   const damage=Math.ceil((12+.32*s.v)*(s.hat===18?.95:1)*(1-.07*s.lv[3])*(b[1]?.85:1)*(s.model>=8?.8:1)*(s.rider==='mashhadi'?.8:1))
+   const damage=Math.ceil((12+.32*s.v)*s.gear.damage*(1-.07*s.lv[3])*(b[1]?.93:1))
    const lost=Math.min(s.hp,damage)
    s.hp-=lost;s.v*=.85;s.cool=b[17]?1.5:.85
    emit('crash',lost,o)
@@ -213,9 +262,7 @@ function race(s,o,dt,emit){
   }
  }
  o.contact=near
- if(o.started&&!o.sprint&&last>0&&o.raceDistance<=0&&b[21]&&s.v>65/3.6&&!near){
-  b[21]=0;s.score+=200;emit('near',200,o)
- }
+
 }
 export function fill(s){
  const add=(kind,d,x,extra)=>s.items.push({kind,d,x,id:s.n++,...extra})
@@ -273,8 +320,8 @@ export function fill(s){
 export const active=s=>s.powers.map((v,i)=>v?i:-1).filter(i=>i!=null&&i>=0)
 // Reserve the previous indices for saved runs. Draw a tier, then a unique card in that tier.
 export const tiers=[
- ['معمولی','#89e2bd',55,[2,6,7,9,18,26]],
- ['کمیاب','#6dc9ff',28,[0,5,11,13,20,21,22]],
+ ['معمولی','#89e2bd',55,[2,7,9,18,26]],
+ ['کمیاب','#6dc9ff',28,[0,5,11,13,20,22]],
  ['حماسی','#d1a0ff',13,[1,3,12,16,17,23]],
  ['افسانه‌ای','#ffc758',4,[4,8,24]]
 ]
@@ -292,26 +339,40 @@ function pool(s){
  if(!tier(i))return false
  if(i===26&&!s.warning&&!s.penalty&&s.hp===s.max)return false
  if(i===3&&s.max>=s.baseHP+80)return false
- if(s.powers[i]&&!(i in extended)&&!(i===0&&s.powers[0]<3)&&!(i===3&&s.max<s.baseHP+80))return false
- if(i===13&&s.rider==='rasool')return false
+ if(s.powers[i]&&!(i in extended)&&!(i===3&&s.max<s.baseHP+80))return false
+ if(s.stored.includes(i))return false
  if(i===2&&s.hp===s.max)return false
  return true
  })
 }
 function roll(s,a){return a.splice(Math.floor(rand(s)*a.length),1)[0]}
-const oneShot=[2,6,18,19,26]
-const extended={5:8,8:6,12:12,16:8,20:12}
+const oneShot=[2,18,19,26]
+const extended={5:7,16:8,20:12}
+const specialDuration={8:5,12:10}
+export function activate(s,index){
+ const id=s.stored[index]
+ if(s.end||s.cards||!specialDuration[id])return false
+ s.stored[index]=null
+ s.powers[id]=s.timerMax[id]=specialDuration[id]
+ return true
+}
+const regular=s=>active(s).filter(i=>!specialDuration[i])
 export function perkChange(s,i){
  const slot=i===14?0:i
+ if(specialDuration[i])return {type:'store',index:s.stored.indexOf(null)}
  if(oneShot.includes(i))return {type:'instant'}
  if(s.powers[slot])return {type:'upgrade'}
- const old=s.acquired.find(id=>s.powers[id])??active(s)[0]
- return active(s).length>=5?{type:'replace',old}:{type:'new'}
+ const old=s.acquired.find(id=>s.powers[id])??regular(s)[0]
+ return regular(s).length>=5?{type:'replace',old}:{type:'new'}
 }
 export function choose(s,k){
  if(!s.cards||!Number.isInteger(k)||k<0||k>2)throw Error('choice')
  let i=s.cards[k];s.cards=null
  const change=perkChange(s,i)
+ if(change.type==='store'){
+  s.stored[change.index]=i
+  return [i]
+ }
  if(change.type==='replace'){
   s.powers[change.old]=0
   if(change.old===3){s.max=s.baseHP;s.hp=Math.min(s.hp,s.max)}
@@ -320,47 +381,53 @@ export function choose(s,k){
   s.acquired=s.acquired.filter(id=>s.powers[id])
   s.acquired.push(i===14?0:i)
  }
- if(i===26){s.warning=s.penalty=0;s.hp=Math.min(s.max,s.hp+15)}
+ if(i===26){s.warning=s.penalty=0;s.hp=Math.min(s.max,s.hp+5)}
  if(change.type==='upgrade'&&extended[i]){
   s.powers[i]=Math.min(extended[i]*3,s.powers[i]+extended[i])
   s.timerMax[i]=s.powers[i]
   return [i]
  }
- if(i===0||i===14)s.powers[0]=Math.min(3,s.powers[0]+1)
- if(i===3)s.max=Math.min(s.baseHP+80,s.max+20)
- if([2,3,14,19].includes(i))s.hp=Math.min(s.max,s.hp+({2:25,3:20,14:15,19:20})[i])
- if(i===6)s.gap=Math.min(43,s.gap+15)
+ if(i===0||i===14)s.powers[0]=s.timerMax[0]=30
+ if(i===3)s.max=Math.min(s.baseHP+80,s.max+10)
+ if([2,3,14,19].includes(i))s.hp=Math.min(s.max,s.hp+({2:25,3:10,14:15,19:20})[i])
  if(i===18||i===19)s.score+=i===18?120:60
  if(!oneShot.includes(i)&&i!==0&&i!==14)s.powers[i]=extended[i]||-1
- if(s.rider==='khadem'&&Object.hasOwn(extended,i))s.powers[i]*=1.3
+ if(s.rider==='khadem'&&Object.hasOwn(extended,i))s.powers[i]*=1.12
  if(extended[i])s.timerMax[i]=s.powers[i]
  return [i]
 }
+export const speedCap=32
+export function paceAt(distance){
+ const progress=clamp(distance/1600,0,1)
+ return 1-(1-progress)**2
+}
 export function step(s,m,emit=()=>{}){
  if(s.end||s.cards)return
- let b=s.powers,L=s.lv,M=s.model,fast=M===7||M===9,strong=M>=8,dt=(b[16]?.58:1)/60
+ let b=s.powers,L=s.lv,gear=s.gear,dt=(b[16]?.58:1)/60
  s.t++
  for(const key of ['warning','penalty','protection'])s[key]=Math.max(0,s[key]-dt)
  if(s.shot>0){
   s.shot--
   if(s.shot===52){
    s.gap=Math.min(43,s.gap+16)
-   if(b[24])s.protection=5
+   if(b[24])s.protection=7
    emit('shot')
   }
  }
- for(let i of [5,8,12,16,20])b[i]=Math.max(0,b[i]-dt)
+ for(const i of [0,5,8,12,16,20])b[i]=Math.max(0,b[i]-(i===0||specialDuration[i]?1/60:dt)-1e-12)
  s.cool=Math.max(0,s.cool-dt)
- let top=22+(s.legs===38?2:0)+(s.rider==="abtin"&&s.items.some(o=>o.kind==="abtin"&&Math.abs(o.d-s.d)<85)?5:0)+(fast?2:0)+Math.min(7,s.d/210)+(b[5]?4:0)
+ const pace=paceAt(s.d)
+ const dj=s.rider==='abtin'&&s.items.some(o=>o.kind==='abtin'&&Math.abs(o.d-s.d)<85)
+ const extra=gear.extraSpeed+(dj?2:0)+(b[5]?4:0)
+ let top=Math.min(speedCap,12+17*pace+extra)*(1-gear.loss)
  if(s.warning)top*=.83
- let target=m&2?1.35:m&1?top:4.4
- const ramp=.52+.48*clamp((s.v-4)/18,0,1)
- s.v+=clamp(target-s.v,-dt*(m&2?23+L[2]*3+(s.feet===15?6:0):6),dt*ramp*(s.rider==='rahim'?1.25:1)*(s.rider==='qandi'?.94:1)*(10+(s.legs===37?3:0)+L[0]*1.6+(fast?3:0)+(b[5]?9:0)+(b[9]?7:0)))
- let steer=((m&8?1:0)-(m&4?1:0))*(9+L[1]*.6+(strong?1:0))*(b[7]?1.2:1)*(s.rider==='goli'?1.18:1)
+ const target=m&2?1.35:m&1?top:3.2+1.2*pace
+ const ramp=.34+.18*pace+.48*clamp((s.v-4)/18,0,1)
+ s.v+=clamp(target-s.v,-dt*(m&2?23+L[2]*3+gear.extraBrake:6),dt*ramp*(s.rider==='rahim'?1.10:1)*(s.rider==='qandi'?.94:1)*(10+gear.extraAccel+L[0]*1.6+(b[5]?9:0)+(b[9]?7:0)))
+ s.v=Math.min(speedCap,s.v)
+ let steer=((m&8?1:0)-(m&4?1:0))*(9+L[1]*.6)*(b[7]?1.15:1)*gear.steering
  if(s.penalty)steer*=.84
- if(s.rider==='mashhadi')steer*=.96
- if(s.saddle===11)steer*=1.04
- s.vx+=(steer-s.vx)*dt*(14+L[4]*1.2+(b[10]?9:0)+(s.legs===37?4:0))
+ s.vx+=(steer-s.vx)*dt*(14+L[4]*1.2+(b[10]?9:0))*gear.response
  let old=s.d,move=s.v*dt;s.d+=move
  // Bit 16 records free steering in the same input stream used by score replay.
  const freeSteer=Boolean(m&16)
@@ -373,24 +440,24 @@ export function step(s,m,emit=()=>{}){
  if(s.edge!==sign){
  s.vx=freeSteer?0:-sign*5;s.edge=sign;s.x=sign*(freeSteer?bound:bound-.055)
  if(!b[8]&&!s.protection&&!s.cool){
- if(b[0]){b[0]--;emit('block')}else{
  const loss=Math.min(s.hp,s.feet===14?1:3);s.hp=Math.max(0,s.hp-loss);emit('wall',loss)
  if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else{s.end='wreck';return}}
- }}
+ }
  }
  }else if(Math.abs(s.x)<bound-.38||(!freeSteer&&steer*s.edge<=0))s.edge=0
- s.score+=move*(b[12]?2:1)*(s.hat===17?1.04:1)
+ s.score+=move*(b[12]?2:1)*(s.weather===2||s.weather===3?1.06:1)
  s.mask=m
  s.tunnel=inTunnel(s)
  const nextTunnel=s.tunnels.find(t=>t.end>s.d)
  const distance=nextTunnel?nextTunnel.start-s.d:Infinity
  s.approach=clamp(1-distance/100,0,1)
- let pursuit=(10.6+Math.min(17,s.d/106))*(s.rider==='mehrshad'?.93:1)
+ let pursuit=(5.8+21.8*pace)*(s.rider==='mehrshad'?.97:1)
  if(s.approach>0){
   const closing=s.gap>17?Math.max(8,s.v*.48)*s.approach:0
   const pressure=s.tunnel?.46:0
   pursuit=Math.max(Math.min(pursuit,15),s.v+closing+pressure)
  }
+ pursuit=Math.min(39,pursuit)
  if(s.shot>52)pursuit=0
  s.gap=Math.min(s.gap>32?43:32,s.gap+(s.v-pursuit)*dt*(s.v>pursuit?.18:.86))
  s.runnerGap+=clamp(s.gap-s.runnerGap,-dt*16,dt*19)
@@ -401,10 +468,10 @@ export function step(s,m,emit=()=>{}){
  o.done=true
  let dx=Math.abs(o.x-s.x),k=o.kind
  if(k==='gun'){
- if(dx<=(b[20]?1.26:.40)){s.bullets++;if(s.rider==='qandi')s.hp=Math.min(s.max,s.hp+5);o.hide=true;emit(k,o)}
+ if(dx<=(b[20]?1.26:.40)){s.bullets++;if(s.rider==='qandi')s.hp=Math.min(s.max,s.hp+3);o.hide=true;emit(k,o)}
  }else if(roadside.includes(k)||gateName(k)!=null){
  if(k==='qandi'||k==='mashhadi'){
-  const duration=(b[22]?2:4)
+  const duration=(b[22]?3:6)
   s.timerMax[k]=duration
   if(k==='qandi')s.warning=duration
   else s.penalty=duration
@@ -412,15 +479,15 @@ export function step(s,m,emit=()=>{}){
  emit(k,o)
  }
  else if(k==='man'){
- if(dx>=.78&&dx<1.56){let points=(b[11]?60:30)+(s.rider==='moza'?15:0);s.score+=points;s.near++
+ if(dx>=.78&&dx<1.56){let points=(b[11]?60:30)+(s.rider==='moza'?6:0);s.score+=points;s.near++
  if(b[23])s.hp=Math.min(s.max,s.hp+2)
  if(b[25])s.gap=Math.min(43,s.gap+4)
  emit('near',points,o)}
  else if(dx<.78){s.score+=10;s.hit++;s.v*=.89;o.struck=s.x>o.x?1:-1;o.hitFrame=s.t;emit('hit',o)}
  }else if(dx<(o.wide?laneWidth/2+.43:obstacles[k])&&!s.cool){
- if(b[8]||s.protection||b[0]){if(!b[8]&&!s.protection)b[0]--;emit('block',o);continue}
+ if(b[8]||s.protection||b[0]){if(!b[8]&&!s.protection)b[0]=0;emit('block',o);continue}
  const small=minor.has(k)
- let damage=Math.ceil((small?.32:1)*(s.hat===18?.95:1)*(9+s.v*1.63)*(1-.4*dx/(o.wide?2.03:1.53))*(k==='locker'?1.17:1)*(1-.07*L[3])*(b[1]?.85:1)*(strong?.8:1)*(s.rider==='mashhadi'?.8:1))
+ let damage=Math.ceil((small?.32:1)*s.gear.damage*(9+s.v*1.63)*(1-.4*dx/(o.wide?2.03:1.53))*(k==='locker'?1.17:1)*(1-.07*L[3])*(b[1]?.93:1))
  damage=Math.min(s.hp,damage)
  s.hp-=damage;s.v*=small?.83:.42;s.gap=Math.max(.2,s.gap-(small?1.5:5.5));s.cool=b[17]?1.5:.45;emit('crash',damage,o)
  if(!s.hp){if(b[4]){b[4]=0;s.hp=25;emit('revive')}else{s.end='wreck';return}}
@@ -434,6 +501,8 @@ export function step(s,m,emit=()=>{}){
  }
  if(s.score>=s.nextChest){
   s.nextChest+=1000
+  s.chestHeal=Math.min(5,s.max-s.hp)
+  s.hp+=s.chestHeal
   const choices=pool(s)
   s.cards=Array.from({length:3},()=>drawPerk(s,choices))
  }

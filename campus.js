@@ -1,14 +1,15 @@
 import {T,pi,sin,cos,mesh,egg,box,add,rod,line,loft,group,fuse,glow,shadow,paint,skinGeom,cache,sign,tag,brass,dark,basic,plane,material,texture,metal} from './kit.js'
 import {wallDetail,img,walls,floors,posters,hash,section} from './design.js'
-import {classroomAt,inTunnel,roomNames,gateAt,gateName,names,radios,roadside,clamp} from './core.js'
+import {obstacleScale,classroomAt,inTunnel,roomNames,gateAt,gateName,names,radios,roadside,clamp} from './core.js'
 import {human} from './models.js'
 const red=basic(0xff4734),ice=basic(0xd4faff),gold=basic(0xffd67a),ink=0x172123,silver=0x929fa5
-let ceiling,wallMats,floorMats,labels,prints,tunnelFloor
+let sandRoad,ceiling,wallMats,floorMats,labels,prints,tunnelFloor
 const roadPlane=new T.PlaneGeometry(1,1,14,8)
 export function textures(){
  ceiling=material(paint((b,w,h)=>wallDetail(b,3,w,h),768,512),.195)
  ceiling.color.set(0x7c7775)
  wallMats=walls.map(a=>material(texture(a),.145));floorMats=floors.map(a=>material(texture(a),.19,26))
+ sandRoad=floorMats[1].clone();sandRoad.color.set(0xfbc999);sandRoad.emissive.set(0xf2b16b)
  tunnelFloor=material(floorMats[1].map,0,10)
  labels=roomNames.map((k,i)=>sign(k,i===4?'#9a000a':[9,14].includes(i)?'#9a480f':'#073e43','#fffbed',90))
  prints=posters.map(k=>basic(0xefe3ca,{map:texture(img['posters/'+k+'-el']),side:T.DoubleSide}))
@@ -115,8 +116,51 @@ function classroom(g){
  for(let o of [g,school,office,wash,damage])fuse(o)
  return (idx,z)=>{back.material=wallMats[z*2+1];board.material=labels[idx];damage.visible=idx===4;wash.visible=idx===19;school.visible=idx<15&&idx!==4;office.visible=idx>=15&&idx!==19}
 }
+// The dune profile repeats on the same 26-tile cycle as the road mesh.
+function desertTile(g,i){
+ const dunes=group(g),oasis=group(g)
+ for(const side of [-1,1]){
+  const ridge=skinGeom(5,22,(u,v)=>{
+   const a=(i+.5-v)*pi*2/26+side*2
+   const crest=.31+.09*sin(3*a)+.065*cos(5*a)
+   const wave=(1-Math.min(1,Math.abs(u-crest)*2.6))**1.6
+   const y=wave*(5+2*sin(a*4)+1.7*cos(a*3))+u*(5+3*cos(a+8*u))+.15*sin(69*u+a*2)
+   const light=(.7+.26*Math.tanh((crest-u)*29)+.04*sin(u*69+a*2))
+   return [side*(12.8+41*u),y-.2,(v-.5)*8.08,.74*light,.372*light,.13*light]
+  },side<0)
+  mesh(dunes,ridge,cache.duneMat??=new T.MeshLambertMaterial({vertexColors:true}),0,0,0,1,1,1)
+  const stone=cache.stone??=new T.SphereGeometry(1,5,4)
+  for(let n=0;n<7;n++){
+   const k=hash(i*53+n*9+side),r=.08+.42*k**3
+   mesh(oasis,stone,n%2?0x99613d:0xc98e55,side*(7+hash(n*78+i+side)*5),r*.26,k*7-3.5,r*1.4,r,r).rotation.y=i+n
+  }
+  const x=side*(8+hash(i+side)*3)
+  for(let n=0;n<9;n++)rod(oasis,n%2?0xcfa451:0x967238,[x,0,1.6],[x+.5*cos(n*2.4),.27+hash(i+n)*.44,1.6+.5*sin(n*2.4)],.065,.008)
+  if((i+side+1)%4===0){
+   const palm=group(oasis,side*11,0,-1),h=4.7+hash(i*71)*2.6
+   rod(palm,0x805032,[0,0,0],[.46,h,0],.32,.15)
+   for(let n=0;n<10;n++){
+    const y=h*(.07+.09*n)
+    rod(palm,0x9d6639,[.46*y/h,y,0],[.46*y/h,y+.18,0],.32-.016*n,.36-.016*n)
+   }
+   for(let n=0;n<14;n++){
+    const a=n*2.4,r=2.4+hash(n+i),lift=n%3
+    const leaf=skinGeom(9,2,(u,v)=>{
+     const edge=(u-.5)*Math.sin(pi*v)**.5*(.85+.12*cos(v*40))
+     return [edge,1.1*sin(v*pi)+v*(lift-1.2)-Math.abs(edge)*.58,v*r]
+    })
+    const mat=cache['frond'+lift]??=new T.MeshLambertMaterial({color:[0x6c6727,0x6f803a,0x96a94b][lift],side:T.DoubleSide})
+    mesh(palm,leaf,mat,.46,h,0,1,1,1).rotation.y=a
+   }
+   fuse(palm);shadow(palm,5,3)
+  }
+ }
+ fuse(oasis)
+ return {dunes,oasis}
+}
 export function chunk(i){
  const g=new T.Group(),hall=group(g),yard=group(g),base=group(g),room=group(g),snow=group(g)
+ let desert
  const tunnel=group(g)
  for(const dir of [-1,1]){
   box(tunnel,0x323942,dir*6.31,1.98,0,.52,4.6,8.08)
@@ -132,6 +176,9 @@ export function chunk(i){
  }
  box(tunnel,0x232934,0,6.99,0,7.85,.46,8.09)
  box(tunnel,0x161d28,0,6.72,3.8,7.1,.27,.35)
+ const emergency=group(tunnel,0,6.52,0)
+ box(emergency,ice,0,0,0,2.64,.08,.19)
+ glow(emergency,0xa4eeff,0,-.09,0,4.65,1.3,.52)
  fuse(tunnel)
  const floor=mesh(g,roadPlane,floorMats[0],0,0,0,12.61,8.023,1)
  floor.rotation.x=-pi/2
@@ -244,11 +291,18 @@ export function chunk(i){
  const eventSpace=s.encounters?.some(o=>Math.abs(o.d-n*8)<=12)
  const center=gate&&gate.d===n*8,roomIndex=classroomAt(s,n)
  hall.visible=!!gate||!sec.ext&&(n+90)%9<4
- snow.visible=!distant&&cfg.weather===2;land.material=cache['land'+cfg.weather]??=new T.MeshLambertMaterial({color:[0x8c874e,0x466553,0xd1e4f2][cfg.weather]})
- for(let grass of lawns)grass.material.color.set([0x9c9e63,0x567974,0xedfaff][cfg.weather])
+ const sandy=cfg.weather===3
+ if(sandy&&!desert)desert=desertTile(g,i)
+ yard.visible=!sandy
+ if(desert){
+  desert.dunes.visible=sandy&&!tunnel.visible
+  desert.oasis.visible=desert.dunes.visible&&!gate&&!eventSpace&&roomIndex===null&&!distant&&!s.items.some(o=>Math.abs(o.x)>4&&Math.abs(o.d-n*8)<9)
+ }
+ snow.visible=!distant&&cfg.weather===2;land.material=cache['land'+cfg.weather]??=new T.MeshLambertMaterial({color:[0x8c874e,0x466553,0xd1e4f2,0xd39855][cfg.weather]})
+ for(let grass of lawns)grass.material.color.set([0x9c9e63,0x567974,0xedfaff,0xffcb89][cfg.weather])
  room.visible=!!gate&&gateID!==4&&gate.d-8===n*8;bleeding.visible=gateID===4
  if(gate)banner.material=labels[gateID]
- floor.material=floorMats[sec.ext?1:0]
+ floor.material=sandy&&sec.ext?sandRoad:floorMats[sec.ext?1:0]
  campus.visible=!!center||roomIndex!==null
  if(campus.visible){
  hall.visible=false
@@ -256,14 +310,15 @@ export function chunk(i){
  campus.position.x=side*9.25;campus.rotation.y=-side*.98
  labelRoom(center?gateID:roomIndex,sec.z)
  }
- garden.visible=!eventSpace&&!distant&&!gate&&!campus.visible&&n%5===1
- hedge.visible=!eventSpace&&!distant&&!campus.visible&&n%3===0&&!gate&&!s.items.some(o=>o.kind==='mehrshad'&&Math.abs(o.d-n*8)<10)
+ garden.visible=!sandy&&!eventSpace&&!distant&&!gate&&!campus.visible&&n%5===1
+ hedge.visible=!sandy&&!eventSpace&&!distant&&!campus.visible&&n%3===0&&!gate&&!s.items.some(o=>o.kind==='mehrshad'&&Math.abs(o.d-n*8)<10)
  notice.visible=!s.bikes.some(o=>Math.abs(o.d-8*n)<35)&&!eventSpace&&n>=0&&n%4===1&&!campus.visible&&!gate&&!s.items.some(o=>Math.abs(o.x)>4&&Math.abs(o.d-8*n)<10)
  if(notice.visible){notice.position.x=n%8===1?6.18:-6.18;notice.rotation.y=-Math.sign(notice.position.x)*.71;paper.material=prints[(Math.floor(n/4)+s.route)%8]}
  fallen.visible=n>=0&&n%7===3
  if(fallen.visible){fallen.position.x=n%2?4.62:-4.62;fallen.material=prints[(s.route+Math.floor(n/7))%8]}
  lamps.visible=!room.visible
  if(tunnel.visible){
+  emergency.visible=!!s.powers[13]&&n%2===0
   hall.visible=campus.visible=garden.visible=notice.visible=hedge.visible=fallen.visible=snow.visible=false
   floor.material=tunnelFloor
   return false
@@ -555,6 +610,7 @@ export function object(type,variant=0){
  for(let i of [-1,1]){const g2=group(g,i*.442,.91,0);seat(g2);g2.rotation.y=.63*i;fuse(g2)}
  }
  if(radios.includes(type))radio(g)
+ if(obstacleScale[type])g.scale.setScalar(obstacleScale[type])
  if(side)g.scale.setScalar(1.72)
  if(type==='man')g.scale.setScalar(1.36)
  fuse(g);shadow(g,side?2.61:2.96,2.04)

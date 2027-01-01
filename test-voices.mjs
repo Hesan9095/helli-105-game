@@ -112,7 +112,8 @@ assert.equal(q.pending.length,0)
 q.rider('gun',s)
 advance(10)
 assert.match(caption,/^گلی:/)
-assert(!playing)
+assert(playing.src.includes('/rider-goli-'))
+q.reset()
 for(const v of [5,25,36])for(const [scene,options] of Object.entries({greeting:[20],nap:[17],laughter:[19,36],code:[43],fitness:[13,14]})){
  q.reset()
  s.v=v

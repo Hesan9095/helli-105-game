@@ -1,6 +1,6 @@
 import {fabric,T,pi,sin,cos,mesh,egg,box,add,rod,line,loft,group,fuse,glow,shadow,paint,skinGeom,cache,sign,tag,brass,dark,basic,plane} from './kit.js'
 import {heads,hash} from './design.js'
-import {shop,cast,clamp,lookOptions} from './core.js'
+import {garagePages,shop,cast,clamp,lookOptions} from './core.js'
 const refs=['rasool','kia','kid','abbas','moza','rahim','khadem','goli','mehrshad','abtin','qandi','mashhadi','rasooli','shaved']
 const outfits=[0x178bac,0xbbb9b9,0x515138,0x111922,0x492c35,0x1f3454,0x181b21,0x0c756c,0xe6d2a6,0xe23436,0xcd762f,0x42556a,0x326661,0x326661]
 const ink=0x151416,leather=0x49291c
@@ -81,6 +81,35 @@ function head(p,key,style){
  fuse(g);return g
 }
 const shirt=(key,style)=>style===31?0x96252f:style===32?0x1e4270:outfits[refs.indexOf(key)]||0x736552
+function displayProp(fore,k){
+ const g=group(fore,0,-.31,.04)
+ if(k==='abbas'){
+  rod(g,0xf6eee0,[0,-.13,0],[0,.12,0],.067,.057)
+  rod(g,0x2764b4,[0,-.06,0],[0,.04,0],.069)
+  rod(g,0x3156a2,[0,.12,0],[0,.16,0],.038)
+  tag(g,'آبعلی',0,0,.073,.13,.06,'#23539a','#ffffff',50)
+ }else if(k==='mehrshad'){
+  egg(g,0xf5df68,0,-.118,0,.145,.145,.145)
+  for(let i=-1;i<2;i++)egg(g,0x2671af,0,-.118+i*.08,0,.147-.023*Math.abs(i),.023,.147-.023*Math.abs(i))
+ }else if(k==='kia'||k==='kid'){
+  box(g,0x713e22,0,-.05,0,.32,.2,.2)
+  for(const j of [-1,1])box(g,brass,j*.105,-.05,0,.03,.216,.215)
+  box(g,brass,0,-.047,.11,.059,.06,.02)
+ }else if(k==='rahim'){
+  box(g,0x212428,0,0,0,.235,.098,.102)
+  for(let j of [-1,1])egg(g,j<0?0x55b7ce:0xc53e46,j*.073,.05,0,.023,.017,.023)
+ }else if(k==='goli'){
+  egg(g,0x183b34,0,-.14,0,.177,.185,.18)
+  egg(g,0x202731,0,-.15,.065,.183,.095,.154)
+  box(g,brass,0,-.04,0,.034,.19,.315)
+ }else if(['qandi','mashhadi','khadem','rasool'].includes(k)){
+  const small=k==='khadem'||k==='rasool'
+  const width=small?.134:.27,height=small?.236:.34
+  box(g,0x492f26,0,0,0,width,height,.035)
+  tag(g,({qandi:'انضباط',mashhadi:'حضور',khadem:'VPN',rasool:'105'})[k],0,0,.02,width*.92,height*.92,small?'#153948':'#e8d8a6',small?'#79f2ce':'#5d2a21',55)
+ }
+ return g
+}
 export function human(p,k,style=30,pose='stand'){
  const key=style===33?'kid':k==='rasooli'&&style===35?'shaved':k
  const sit=pose==='seat',ride=pose==='ride',scale=key==='kid'?.77:key==='goli'?.89:1
@@ -167,14 +196,15 @@ export function human(p,k,style=30,pose='stand'){
  if((key==='khadem'||key==='mehrshad')&&j===-1&&!ride){fore.rotation.x=-1.98;box(fore,0x1e2931,0,-.32,.055,.112,.201,.024);box(fore,0x72d4d1,0,-.32,.07,.092,.175,.008)}
  if(key==='goli'&&!ride&&j===1){line(fore,0x2e5534,.012,[0,-.29,.04],[.01,-.48,.024],[.04,-.288,.035])}
  for(let n of [arm,fore,leg,shin])fuse(n)
- limbs.push({leg,shin,arm,fore,j})
+ const prop=pose==='display'&&j===1?displayProp(fore,key):null
+ limbs.push({leg,shin,arm,fore,j,prop})
  }
  fuse(torso)
  return {g,torso,h,limbs,animate(t,run=0,react=0){
  h.rotation.y=.19*sin(t*1.9)+react*.28;h.rotation.x=.053*sin(t*3)+(key==='rahim'?.26:0)
  if(key==='abtin'){torso.rotation.z=.074*sin(t*6);h.rotation.x=.18*sin(t*12)}
  torso.position.y=(ride?0:sit?.53:.938)+.008*sin(t*3)+run*.079*Math.abs(sin(t*11))
- for(let {leg,shin,arm,fore,j} of limbs){
+ for(let {leg,shin,arm,fore,j,prop} of limbs){
  if(bully){
  const talk=react>.02
  jaw.scale.y=talk?.012+.018*Math.abs(sin(t*17)):.002
@@ -190,6 +220,18 @@ export function human(p,k,style=30,pose='stand'){
  if(fore.userData.badge)fore.userData.badge.rotation.x=-arm.rotation.x-fore.rotation.x
  else if(sit&&j===1){arm.rotation.x=-.65-react*1.48;fore.rotation.x=-.94+react*.32}
  else if(key==='abtin'&&!ride)arm.rotation.x=-.86+.25*sin(t*6+j)
+ if(prop&&key!=='abtin'){
+  const phase=t*(2.3+.14*refs.indexOf(key)),wave=Math.max(0,sin(phase*.48))**2
+  const lift=key==='mehrshad'?.8:key==='goli'?.44:.23
+  arm.rotation.x=-.54-lift*wave
+  arm.rotation.z=.28+.12*cos(phase)
+  fore.rotation.x=-1.05-.39*wave
+  prop.rotation.x=-arm.rotation.x-fore.rotation.x
+  if(key==='mehrshad')prop.position.y=-.31-.24*wave
+  h.rotation.y=.28*sin(phase*.63)
+  h.rotation.x=.08*cos(phase)
+  torso.rotation.z=.033*sin(phase)
+ }
  }
  }}
 }
@@ -198,8 +240,16 @@ export function human(p,k,style=30,pose='stand'){
 // Running dromedary with a curved tapered neck, fitted saddle blanket and articulated fetlocks.
 export function camel(scene,p){
  const root=group(scene),body=group(root),legs=[],[m,r,foot,hat,rider,style,,boots]=p.equip
- const hide=shop[m][3],edge=shop[r][3],toe=shop[foot][3],tan=new T.Color(hide).multiplyScalar(1.34).getHex()
- const fur=fabric([0xffe1cc,0xfff9ee,0x757684,0xffffff][m-6],0)
+ const [armor,cloth,anklet,band,paintId]=p.equip.slice(8).map(id=>shop[id][3])
+ const breed=garagePages[0][0][1].indexOf(m)
+ const hide=paintId||shop[m][3],edge=shop[r][3],toe=shop[foot][3],tan=new T.Color(hide).multiplyScalar(1.34).getHex()
+ const fur=fabric(paintId?new T.Color(paintId).multiplyScalar(1.55).getHex():[0xffe1cc,0xfff9ee,0x757684,0xffffff,0xe8aa76,0x987964,0xdba367][breed],0)
+ if(breed===4)body.scale.set(.96,1.04,1.04)
+ if(breed===5)body.scale.set(1.08,1.045,1.02)
+ if(breed===6){
+  for(const j of [-1,1])egg(body,fur,0,1.96,j*.61,.35,.42,.36)
+  for(let n=-3;n<=3;n++)egg(body,hide,n*.055,1.86,.97,.079,.31,.073)
+ }
  const spine=loft(body,fur,[[.95,.04,.05],[1.06,.19,.48],[1.24,.374,.867],[1.48,.44,1.027],[1.69,.43,1.01],[1.87,.35,.844],[2.09,.285,.49],[2.22,.14,.22],[2.25,0,0]],32)
  const neck=group(body,0,1.32,-.59)
  loft(neck,fur,[[-.13,.155,.21,-.069],[.04,.304,.33,-.173],[.21,.273,.361,-.31],[.39,.237,.318,-.47],[.575,.19,.241,-.6],[.782,.157,.179,-.65],[.997,.144,.148,-.638],[1.15,.13,.148,-.613],[1.23,.044,.065,-.6]],22)
@@ -227,11 +277,26 @@ export function camel(scene,p){
  rod(knee,tan,[0,0,0],[0,-.562,.038],.079,.062)
  egg(knee,hide,0,-.559,.03,.076,.097,.088)
  egg(knee,toe,0,-.641,-.046,.107,.091,.169)
- if(boots>36)for(let l=0;l<4;l++)rod(knee,l%2?brass:boots===37?leather:edge,[0,-.22-l*.069,.017],[0,-.288-l*.069,.021],.084)
+ if(anklet){
+  rod(knee,anklet,[0,-.49,0],[0,-.54,0],.104)
+  for(let a=0;a<6;a++)egg(knee,anklet,.10*sin(a*pi/3),-.54,.10*cos(a*pi/3),.026,.04,.026)
+ }
+ if(boots>36)for(let l=0;l<4;l++)rod(knee,l%2?brass:boots===37?leather:boots===38?edge:0xded6c7,[0,-.22-l*.069,.017],[0,-.288-l*.069,.021],.084)
  fuse(hip);fuse(knee)
  legs.push({hip,knee,i,j})
  }}
- if(hat===17){rod(face,brass,[0,.175,-.057],[0,.242,-.057],.161);for(let j=0;j<10;j++)rod(face,brass,[sin(j*.628)*.14,.23,cos(j*.628)*.14-.06],[sin(j*.628)*.18,.34,cos(j*.628)*.18-.06],.051,.002)}
+ const [,,premiumHat]=garagePages[2][6][1],premiumCrown=garagePages[2][7][1][2]
+ if(band){
+  egg(face,band,0,.119,-.058,.205,.054,.254)
+  for(const j of [-1,1])box(face,band,.19,.04,j*.035+.15,.043,.29,.085).rotation.x=-.51+j*.26
+ }
+ if(hat===premiumCrown)for(let a=0;a<5;a++)egg(face,0x28e6d7,.167*sin(a*1.257),.22,.167*cos(a*1.257)-.057,.036,.048,.036)
+ if(hat===17||hat===premiumCrown){rod(face,brass,[0,.175,-.057],[0,.242,-.057],.161);for(let j=0;j<10;j++)rod(face,brass,[sin(j*.628)*.14,.23,cos(j*.628)*.14-.06],[sin(j*.628)*.18,.34,cos(j*.628)*.18-.06],.051,.002)}
+ if(hat===premiumHat){
+  egg(face,0x962d35,0,.22,-.045,.237,.214,.238)
+  egg(face,0xf4e3c9,0,.16,-.045,.25,.065,.253)
+  egg(face,0xffe6c5,0,.424,-.045,.065,.065,.065)
+ }
  if(hat===18){egg(face,ink,0,.195,-.065,.3,.036,.33);rod(face,ink,[0,.19,-.061],[0,.384,-.061],.165,.141);rod(face,edge,[0,.23,-.061],[0,.289,-.061],.165)}
  const rug=cache['rug'+r]??=new T.MeshLambertMaterial({side:T.DoubleSide,map:paint((b,w,h)=>{
  b.fillStyle='#'+edge.toString(16);b.fillRect(0,0,w,h)
@@ -248,6 +313,17 @@ export function camel(scene,p){
  const [x,y,z]=fold(i,j/10)
  rod(body,j%2?edge:brass,[x,y,z],[x,y-.146,z],.017,.043)
  egg(body,brass,x,y,z,.028,.03,.029)
+ }
+ for(const side of [-1,1]){
+  if(cloth)for(let n=0;n<9;n++){
+   const z=-.66+n*.166
+   box(body,cloth,side*.464,1.415,z,.055,.34,.165)
+   box(body,brass,side*.498,1.31,z,.02,.072,.072).rotation.x=pi/4
+  }
+  if(armor)for(let n=-3;n<=3;n++){
+   box(body,armor,side*.492,1.69,n*.198,.068,.29,.185)
+   egg(body,brass,side*.535,1.76,n*.198,.021,.025,.025)
+  }
  }
  const tail=group(body,0,1.756,.91)
  line(tail,hide,.042,[0,0,0],[0,-.251,.135],[0,-.62,.14]);egg(tail,leather,0,-.65,.14,.057,.141,.058)

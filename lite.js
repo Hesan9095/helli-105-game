@@ -33,12 +33,12 @@ export class CPU{
  const isRun=scene.children[0].visible
  const w=this.canvas.width,h=this.canvas.height,depth=this.depth,rgba=this.frame.data,c=this.ctx
  depth.fill(0)
- const bg=pixels(scene.background)
+ const bg=pixels(scene.background),skyLight=Math.sqrt(scene.backgroundIntensity)
  if(bg)for(let y=0;y<h;y++){
  let b=Math.min(bg.h-1,y*bg.h/h|0)*bg.w
  for(let x=0;x<w;x++){
  let i=(y*w+x)*4,j=(b+(x*bg.w/w|0))*4
- rgba[i]=bg.a[j];rgba[i+1]=bg.a[j+1];rgba[i+2]=bg.a[j+2];rgba[i+3]=255
+ rgba[i]=bg.a[j]*skyLight;rgba[i+1]=bg.a[j+1]*skyLight;rgba[i+2]=bg.a[j+2]*skyLight;rgba[i+3]=255
  }}
  scene.traverseVisible(o=>{
  if(o.isSprite)fx.push(o)
@@ -149,7 +149,7 @@ export class CPU{
  let g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#'+o.material.color.getHexString());g.addColorStop(1,'transparent')
  c.globalAlpha=o.material.opacity;c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
  }
- c.fillStyle='#ecf6ffd9'
+ if(points.length){c.fillStyle='#'+points[0].material.color.getHexString();c.globalAlpha=points[0].material.opacity}
  for(let o of points)for(let i=0;i<o.geometry.attributes.position.count;i++){
  V.fromBufferAttribute(o.geometry.attributes.position,i).project(camera)
  if(Math.abs(V.z)>1)continue

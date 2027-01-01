@@ -2,23 +2,37 @@ import {WebGLRenderer} from 'three'
 import {fabric,T,pi,sin,cos,add,group,mesh,box,egg,glow,shadow,plane,paint,cache,basic,texture,brass,tag,fuse} from './kit.js'
 import {object,encounter,chunk,textures,standby,tuning} from './campus.js'
 import {human,camel} from './models.js'
-import {bikeDistance,pathAt,gateAt,gateName,wideModels,laneWidth,obstacles,high,cast,upgrade,clamp,roadside} from './core.js'
+import {tunnelShade,bikeDistance,pathAt,gateAt,gateName,wideModels,laneWidth,obstacles,high,cast,upgrade,clamp,roadside} from './core.js'
 import {prepare,hash,night,img} from './design.js'
 export function screenPoint(s,x,z,h){
  const p=new T.Vector3(x+path(s,z),rise(s,z)+h,-z).project(camera)
  if(p.z>1||p.z< -1)return null
  return [(1+p.x)*innerWidth/2,(1-p.y)*innerHeight/2]
 }
-let fillLight,tracer,tunnelSky
+let fillLight,tracer
 let verifyFrame=true,scene,camera,renderer,road,segments,pet,runner,light,ambient,sun,back,portal,width,height,backdrops,weather=-1,stall,showcase,studio,lid,gear,flakes
 const objects=new Map(),pool={},count=26
 const path=(s,z)=>pathAt(s,z)*.76,rise=(s,z)=>high(s.d+z,s.route)-high(s.d,s.route)
 const palette=[
  [0xf5b583,0xfff6e9,0xffd2a9,2.05,0xffd39d,1.88],
  [0x344963,0xc0e5ff,0xaab5d8,2.15,0xb6ddff,1.69],
- [0xc0d8e9,0xe0f4ff,0xc0d2ea,2.04,0xffead7,1.29]]
+ [0xc0d8e9,0xe0f4ff,0xc0d2ea,2.04,0xffead7,1.29],
+ [0xf6c585,0xfff4dc,0xf4bc8a,1.89,0xffd198,2.22]]
 function sky(mode){
  if(mode===1)return texture(night)
+ if(mode===3)return paint((c,w,h)=>{
+  const colors=c.createLinearGradient(0,0,0,h*.48)
+  for(const [stop,tone] of [[0,'#20789e'],[.42,'#8dc7c9'],[.73,'#ffe3ae'],[1,'#f6c585']])colors.addColorStop(stop,tone)
+  c.fillStyle=colors;c.fillRect(0,0,w,h)
+  const x=w*.68,y=h*.19,sun=c.createRadialGradient(x,y,17,x,y,174)
+  sun.addColorStop(0,'#fffef1');sun.addColorStop(.04,'#fff1b5');sun.addColorStop(.27,'#ffe6a576');sun.addColorStop(1,'#ffd88900')
+  c.fillStyle=sun;c.fillRect(0,0,w,h)
+  for(let i=0;i<3;i++){
+   c.fillStyle=['#eebf87','#e1a366','#f6c585'][i];c.beginPath();c.moveTo(0,h)
+   for(let u=0;u<=w;u+=4)c.lineTo(u,h*(.335+.034*i)+11*sin(u*.023+i*5)+19*sin(u*.011-i*2))
+   c.lineTo(w,h);c.fill()
+  }
+ },1280,720)
  const snow=mode===2
  return paint((c,w,h)=>{
  let ramp=c.createLinearGradient(0,0,0,h*.47)
@@ -62,8 +76,7 @@ export async function init(canvas){
  light=add(scene,new T.SpotLight(0xffd08a,285,42,.49,.7,1.55));scene.add(light.target)
  back=add(scene,new T.PointLight(0x8ad2f9,51,18,1.75))
  portal=add(scene,new T.PointLight(0xfa1a0a,0,17,1.76))
- tunnelSky=paint(c=>{c.fillStyle='#03060b';c.fillRect(0,0,4,4)},4,4)
- textures();backdrops=[0,1,2].map(sky)
+ textures();backdrops=[0,1,2,3].map(sky)
  segments=Array.from({length:count},(_,i)=>{let part=chunk(i);road.add(part.g);part.g.matrixAutoUpdate=false;return part})
  const flakeGeo=new T.BufferGeometry()
  flakeGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(700*3),3))
@@ -110,7 +123,7 @@ export function outfit(p){
 export function display(p,focus){
  outfit(p)
  if(showcase)release(showcase.g)
- showcase=focus==='chaser'?human(studio,'rasooli',p.equip[6]):focus==='rider'?human(studio,cast[p.equip[4]-19][0],p.equip[5]):null
+ showcase=focus==='chaser'?human(studio,'rasooli',p.equip[6]):focus==='rider'?human(studio,cast[p.equip[4]-19][0],p.equip[5],'display'):null
 }
 export async function software(canvas){
  const {CPU}=await import('./lite.js')
@@ -126,13 +139,14 @@ function view(cfg,mode){
  if(weather!==wx)verifyFrame=true
  weather=wx
  const [mist,sky,land,brightness,key,light]=palette[wx]
+ scene.backgroundIntensity=1
  scene.background=shop||cards?texture(img.yard):backdrops[wx]
  ambient.color.set(shop||cards?0xfff5e5:sky);ambient.groundColor.set(land);ambient.intensity=shop||cards?1.98:brightness
  sun.color.set(shop||cards?0xffe2bf:key);sun.intensity=shop||cards?1.85:light
  sun.position.z=shop||cards?7:-5
  fillLight.intensity=1.02
  scene.fog.color.set(mist)
- scene.fog.near=wx===1?24:34;scene.fog.far=wx===1?108:cfg.quality===0?102:130
+ scene.fog.near=wx===1?24:wx===3?22:34;scene.fog.far=wx===1?108:wx===3?98:cfg.quality===0?102:130
  }
  camera.aspect=aspect;camera.fov=shop?40:cards?44:port?75:61
  camera.clearViewOffset();camera.updateProjectionMatrix()
@@ -178,15 +192,20 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  s={...s,d:Math.min(0,8*(walk-4.05))}
  }
  const X=s.x,d=s.d,die=s.death||0
- const tunnel=s.tunnels.find(o=>d>=o.start&&d<o.end)
- const darkness=tunnel?clamp(Math.min(d-tunnel.start,tunnel.end-d)/14,0,1):0
+ const darkness=tunnelShade(s,d)
  scene.userData.darkness=darkness
  if(darkness){
-  if(tunnel.end-d>48)scene.background=tunnelSky
+  scene.backgroundIntensity=(1-.98*darkness)**2
   ambient.intensity*=1-.977*darkness
   sun.intensity*=1-.99*darkness
   fillLight.intensity*=1-.985*darkness
   scene.fog.color.lerp(new T.Color(0x03060b),darkness)
+  if(s.powers[13]){
+   const fluorescent=darkness*(.93+.07*cos(d*pi/8))
+   fillLight.intensity+=.46*fluorescent
+   ambient.intensity+=.26*fluorescent
+   scene.fog.color.lerp(new T.Color(0x253c47),fluorescent*.55)
+  }
   scene.fog.near+=(9-scene.fog.near)*darkness
   scene.fog.far+=(52-scene.fog.far)*darkness
  }
@@ -291,7 +310,7 @@ export function draw(s,cfg,time,mode='play',yaw=0){
   g.userData.tuner.material=lit?tuning:standby
   g.userData.light.visible=lit
  }
- if(k==='gun'){item.position.y=1.036+.112*sin(3*t+o.id);item.rotation.y=.55*sin(3*t+o.id);marker.visible=!!s.powers[13]||s.rider==='rasool'}
+ if(k==='gun'){item.position.y=1.036+.112*sin(3*t+o.id);item.rotation.y=.55*sin(3*t+o.id);marker.visible=s.rider==='rasool'}
  if(g.userData.volley){
  const {ball,mates}=g.userData.volley
  g.rotation.y=o.x<0?pi:0
@@ -351,19 +370,28 @@ export function draw(s,cfg,time,mode='play',yaw=0){
  wings.forEach((v,l)=>v.rotation.z=fly?sin(t*22+j)*(l?1:-1):0)})
  }
  for(const [key,a] of objects)if(!live.has(key)){road.remove(a.g);objects.delete(key);pool[a.type].push(a)}
- flakes.visible=weather===2&&!s.tunnel
+ const sand=weather===3
+ flakes.visible=(weather===2||sand&&cfg.motion!==false)&&darkness<1
+ flakes.material.color.set(sand?0xffd186:0xf2fcff)
+ flakes.material.opacity=(sand?.62:.83)*(1-darkness)
+ flakes.material.size=sand?.065:.043
  if(flakes.visible){
  const a=flakes.geometry.attributes.position
  for(let i=0;i<a.count;i++){let z=(hash(i)*59-d%59+59)%59-7
- a.setXYZ(i,path(z)+(hash(i*19)-.5)*12+.37*sin(i+t),heightAt(z)+(hash(i*9)*9-t*1.68%9+9)%9,-z)}
+ if(sand){
+  const wind=t*4.7+sin(t*1.7)*1.2
+  a.setXYZ(i,path(z)+(hash(i*19)*24+wind*(1+hash(i*11)))%24-12,heightAt(z)+.3+hash(i*9)**2*5+.23*sin(t*3+i),-z)
+ }else a.setXYZ(i,path(z)+(hash(i*19)-.5)*12+.37*sin(i+t),heightAt(z)+(hash(i*9)*9-t*1.68%9+9)%9,-z)}
  a.needsUpdate=true
  }
  back.position.set(path(nearest),5.38+heightAt(nearest),-nearest);back.intensity=nearest===100?0:68
  portal.position.set(path(red),3.93+heightAt(red),-red);portal.intensity=red===100?0:155
  if(darkness){
-  back.position.set(X,4.25,2)
-  back.intensity=5*darkness
-  back.distance=6
+  if(nearest===100)back.position.set(X,4.25,2)
+  else back.position.lerp(new T.Vector3(X,4.25,2),darkness)
+  back.intensity=back.intensity*(1-darkness)+5*darkness
+  back.distance=18-12*darkness
+  portal.intensity*=1-darkness
  }else back.distance=18
  const beam=s.beam??0,highBeam=beam===2,reach=highBeam?21:11
  light.position.set(X,2.52,-1.41)
